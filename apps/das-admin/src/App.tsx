@@ -28,6 +28,8 @@ import {
 } from '@digitalaidseattle/firebase';
 import { NodeService, ProfileService, Configuration as ProgramManagmentConfigucation, ProgramService } from "@digitalaidseattle/project-management";
 import { Configuration as SuperhumanConfiguration } from "@digitalaidseattle/superhuman";
+import { Configuration as ProfileManagementConfiguration, GroupService as ProfileGroupService, ProfileService as PeopleService } from "@digitalaidseattle/profile-management";
+import { SupabaseAddressDao, SupabaseGroupDao, SupabaseMembershipDao, SupabaseProfileDao } from "@digitalaidseattle/profile-management-supabase";
 
 import { Config } from './Config';
 import { ProfileDao, ProgramDao } from './pages/program-management';
@@ -68,6 +70,14 @@ const App: React.FC = () => {
         programService: new ProgramService(ProgramDao.getInstance()),
         nodeService: new NodeService(NodeDao.getInstance()),
         profileService: new ProfileService(ProfileDao.getInstance())
+      }
+    )
+
+    const membershipDao = new SupabaseMembershipDao();
+    ProfileManagementConfiguration.props(
+      {
+        profileService: new PeopleService(new SupabaseProfileDao(), new SupabaseAddressDao(), membershipDao),
+        groupService: new ProfileGroupService(new SupabaseGroupDao(), membershipDao)
       }
     )
 

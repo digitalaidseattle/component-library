@@ -6,6 +6,7 @@ import {
     GlobalOutlined,
     HomeOutlined,
     TableOutlined,
+    TeamOutlined,
     UploadOutlined
 } from '@ant-design/icons';
 import packageJson from "../package.json";
@@ -76,6 +77,13 @@ export const Config: LayoutConfiguration = ({
                 type: 'item',
                 url: '/programs',
                 icon: <ClusterOutlined />
+            } as MenuItem,
+            {
+                id: 'people',
+                title: 'People',
+                type: 'item',
+                url: '/people',
+                icon: <TeamOutlined />
             } as MenuItem
         ]
     } as MenuItem,

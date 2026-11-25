@@ -9,7 +9,7 @@ export const ProfilesPage: React.FC<{}> = ({ }) => {
         <>
             <Breadcrumbs aria-label="breadcrumb">
                 <NavLink color="text.primary" to="/" ><IconButton size="medium"><HomeOutlined /></IconButton></NavLink>
-                <Typography color="text.primary">Profiles</Typography>
+                <Typography color="text.primary">People</Typography>
             </Breadcrumbs>
             <ProfilesListCard />
         </>

@@ -41,13 +41,21 @@ export class ProfileService {
         return this.dao.getById(id);
     }
 
+    // fall back to "first last" when no display name is given
+    withDisplayName(profile: Profile): Profile {
+        if (profile.name?.trim()) {
+            return profile;
+        }
+        return { ...profile, name: `${profile.first_name ?? ''} ${profile.last_name ?? ''}`.trim() };
+    }
+
     async create(profile: Profile = this.empty()): Promise<Profile> {
-        return this.dao.insert(profile);
+        return this.dao.insert(this.withDisplayName(profile));
     }
 
     async save(profile: Profile): Promise<Profile> {
         // TODO compare addresses
-        return this.dao.upsert(profile);
+        return this.dao.upsert(this.withDisplayName(profile));
     }
 
     async delete(id: Identifier): Promise<void> {

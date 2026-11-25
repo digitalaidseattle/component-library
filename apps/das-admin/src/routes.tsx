@@ -15,6 +15,7 @@ import ExcelPage from "./pages/excel/ExcelPage";
 import MapPage from "./pages/maps/MapPage";
 import StorageExamplePage from "./pages/storage/StorageExamplePage";
 import { NodePage, ProgramPage, ProgramsPage } from "@digitalaidseattle/project-management";
+import { ProfilePage, ProfilesPage } from "@digitalaidseattle/profile-management";
 
 
 const routes = [
@@ -69,6 +70,14 @@ const routes = [
       {
         path: "programs/:program_id/nodes/:node_no",
         element: <NodePage />,
+      },
+      {
+        path: "people",
+        element: <ProfilesPage />,
+      },
+      {
+        path: "people/:id",
+        element: <ProfilePage />,
       }
     ]
   },

@@ -67,6 +67,16 @@ describe('ProfileService tests', () => {
         expect(profileDao.insert).toHaveBeenCalledWith(profile);
     });
 
+    it('save fills a blank display name from first and last name', async () => {
+        vi.mocked(profileDao.upsert).mockImplementation(async (p) => p);
+
+        const saved = await service.save({ ...service.empty(), first_name: 'Ada', last_name: 'Lovelace' });
+        expect(saved.name).toBe('Ada Lovelace');
+
+        const named = await service.save({ ...service.empty(), name: 'Countess', first_name: 'Ada' });
+        expect(named.name).toBe('Countess');
+    });
+
     it('getById returns null when not found', async () => {
         vi.mocked(profileDao.getById).mockResolvedValue(null);
 
