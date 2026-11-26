@@ -1,4 +1,5 @@
 import {
+    ApartmentOutlined,
     CalendarOutlined,
     ClusterOutlined,
     DatabaseOutlined,
@@ -84,6 +85,13 @@ export const Config: LayoutConfiguration = ({
                 type: 'item',
                 url: '/people',
                 icon: <TeamOutlined />
+            } as MenuItem,
+            {
+                id: 'groups',
+                title: 'Groups',
+                type: 'item',
+                url: '/groups',
+                icon: <ApartmentOutlined />
             } as MenuItem
         ]
     } as MenuItem,

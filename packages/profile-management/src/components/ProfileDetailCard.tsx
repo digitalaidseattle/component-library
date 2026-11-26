@@ -13,7 +13,7 @@ import { InputOption } from "@digitalaidseattle/mui";
 import { Profile } from "../api";
 import { Configuration } from "../services";
 import { ProfileDialog } from "./ProfileDialog";
-import { StatusChip } from "./ProfilesListCard";
+import { StatusChip } from "./StatusControls";
 
 const DETAILS: { field: keyof Profile, label: string }[] = [
     { field: 'first_name', label: 'First Name' },

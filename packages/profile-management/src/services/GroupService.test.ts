@@ -22,7 +22,8 @@ describe('GroupService tests', () => {
         groupDao = {
             getAll: vi.fn(),
             getById: vi.fn().mockResolvedValue(group),
-            upsert: vi.fn(),
+            insert: vi.fn().mockImplementation(async (g) => g),
+            upsert: vi.fn().mockImplementation(async (g) => g),
             delete: vi.fn()
         } as unknown as GroupDao;
         membershipDao = {
@@ -38,6 +39,15 @@ describe('GroupService tests', () => {
         const empty = service.empty();
         expect(empty.id).toBeTruthy();
         expect(empty.status).toBe('active');
+    });
+
+    it('create and save require a name', async () => {
+        await expect(service.create(service.empty())).rejects.toThrow('Group name is required.');
+        await expect(service.save({ ...group, name: '  ' })).rejects.toThrow('Group name is required.');
+        expect(groupDao.insert).not.toHaveBeenCalled();
+        expect(groupDao.upsert).not.toHaveBeenCalled();
+
+        expect((await service.create({ ...service.empty(), name: 'Team B' })).name).toBe('Team B');
     });
 
     it('addProfiles inserts memberships with roles', async () => {

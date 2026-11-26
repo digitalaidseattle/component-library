@@ -12,6 +12,7 @@ import { NavLink, useParams } from "react-router-dom";
 import { useNotifications } from "@digitalaidseattle/core";
 import { Profile } from "../api";
 import { ProfileDetailCard } from "../components/ProfileDetailCard";
+import { ProfileGroups } from "../components/ProfileGroups";
 import { Configuration } from "../services";
 
 export const ProfilePage: React.FC = () => {
@@ -41,7 +42,9 @@ export const ProfilePage: React.FC = () => {
                 <Typography color="text.primary">{profile?.name ?? 'Profile'}</Typography>
             </Breadcrumbs>
             {profile &&
-                <ProfileDetailCard profile={profile} onChange={setProfile} />
+                <ProfileDetailCard profile={profile} onChange={setProfile}>
+                    <ProfileGroups profile={profile} />
+                </ProfileDetailCard>
             }
             {profile === null &&
                 <Typography>Profile not found.</Typography>

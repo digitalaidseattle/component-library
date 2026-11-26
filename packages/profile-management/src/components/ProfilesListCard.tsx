@@ -6,20 +6,16 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 import { DeleteOutlined, PlusCircleOutlined } from "@ant-design/icons";
-import {
-    Box, Card, CardContent, CardHeader, Chip, FormControl, IconButton,
-    InputLabel, MenuItem, Select, Stack, TextField, Tooltip
-} from "@mui/material";
+import { Box, Card, CardContent, CardHeader, IconButton, Stack, TextField, Tooltip } from "@mui/material";
 import { DataGrid, GridColDef, GridRowParams, GridRowSelectionModel } from "@mui/x-data-grid";
 import { useNavigate } from "react-router-dom";
 
 import { LoadingContext, useNotifications } from "@digitalaidseattle/core";
 import { ConfirmationDialog, InputOption } from "@digitalaidseattle/mui";
-import { Profile, Status } from "../api";
+import { Profile } from "../api";
 import { Configuration } from "../services";
 import { ProfileDialog } from "./ProfileDialog";
-
-type StatusFilter = Status | 'all';
+import { matchesStatus, StatusChip, StatusFilter, StatusFilterSelect } from "./StatusControls";
 
 const message = (error: unknown) => error instanceof Error ? error.message : "Unknown error";
 
@@ -31,11 +27,6 @@ export function matchesSearch(profile: Profile, search: string): boolean {
     return [profile.name, profile.first_name, profile.last_name, profile.email, profile.phone]
         .some(value => (value ?? '').toLowerCase().includes(term));
 }
-
-export const StatusChip: React.FC<{ status: Status }> = ({ status }) =>
-    <Chip size="small"
-        label={status === 'active' ? 'Active' : 'Inactive'}
-        color={status === 'active' ? 'success' : 'default'} />;
 
 interface Props {
     title?: string;
@@ -69,7 +60,7 @@ export const ProfilesListCard: React.FC<Props> = ({
     }, []);
 
     const rows = useMemo(() => profiles
-        .filter(p => statusFilter === 'all' || p.status === statusFilter)
+        .filter(p => matchesStatus(p, statusFilter))
         .filter(p => matchesSearch(p, search)),
         [profiles, search, statusFilter]);
 
@@ -165,18 +156,7 @@ export const ProfilesListCard: React.FC<Props> = ({
                             value={search}
                             onChange={(evt) => setSearch(evt.target.value)}
                             sx={{ flexGrow: 1, maxWidth: 360 }} />
-                        <FormControl size="small" sx={{ minWidth: 140 }}>
-                            <InputLabel id="profile-status-filter-label">Status</InputLabel>
-                            <Select
-                                labelId="profile-status-filter-label"
-                                label="Status"
-                                value={statusFilter}
-                                onChange={(evt) => setStatusFilter(evt.target.value as StatusFilter)}>
-                                <MenuItem value="active">Active</MenuItem>
-                                <MenuItem value="inactive">Inactive</MenuItem>
-                                <MenuItem value="all">All</MenuItem>
-                            </Select>
-                        </FormControl>
+                        <StatusFilterSelect id="profile-status-filter" value={statusFilter} onChange={setStatusFilter} />
                         <Box sx={{ flexGrow: 1 }} />
                         <Tooltip title="Add person">
                             <IconButton color="primary"

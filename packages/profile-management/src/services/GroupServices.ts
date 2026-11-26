@@ -31,8 +31,20 @@ export class GroupService {
         return this.dao.getById(id);
     }
 
+    validate(group: Group): void {
+        if (!group.name?.trim()) {
+            throw new Error('Group name is required.');
+        }
+    }
+
+    async create(group: Group = this.empty()): Promise<Group> {
+        this.validate(group);
+        return this.dao.insert(group);
+    }
+
     async save(group: Group): Promise<Group> {
         // TODO save members & addresses
+        this.validate(group);
         return this.dao.upsert(group);
     }
 
