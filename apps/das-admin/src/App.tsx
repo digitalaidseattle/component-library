@@ -77,7 +77,7 @@ const App: React.FC = () => {
     ProfileManagementConfiguration.props(
       {
         profileService: new PeopleService(new SupabaseProfileDao(), new SupabaseAddressDao(), membershipDao),
-        groupService: new ProfileGroupService(new SupabaseGroupDao(), membershipDao)
+        groupService: new ProfileGroupService(new SupabaseGroupDao(), membershipDao, ['leader', 'volunteer', 'staff'])
       }
     )
 

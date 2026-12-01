@@ -6,10 +6,29 @@ export class GroupService {
 
     dao: GroupDao;
     membershipDao: MembershipsDao;
+    // the venture's role list; empty means any role name is allowed
+    roles: string[];
 
-    constructor(groupDao: GroupDao, membershipDao: MembershipsDao) {
+    constructor(groupDao: GroupDao, membershipDao: MembershipsDao, roles: string[] = []) {
         this.dao = groupDao;
         this.membershipDao = membershipDao
+        this.roles = roles;
+    }
+
+    getRoles(): string[] {
+        return [...this.roles];
+    }
+
+    // trims, drops blanks and duplicates; rejects roles not in the venture's list
+    normalizeRoles(roles: string[]): string[] {
+        const cleaned = [...new Set(roles.map(r => r.trim()).filter(r => r.length > 0))];
+        if (this.roles.length > 0) {
+            const unknown = cleaned.filter(r => !this.roles.includes(r));
+            if (unknown.length > 0) {
+                throw new Error(`Unknown role: ${unknown.join(', ')}`);
+            }
+        }
+        return cleaned;
     }
 
     empty(): Group {
@@ -57,6 +76,7 @@ export class GroupService {
     }
 
     async addProfiles(group: Group, profiles: Profile[], roles?: string[]): Promise<Group | null> {
+        const memberRoles = this.normalizeRoles(roles ?? []);
         const current = await this.membershipDao.findByGroupId(group.id!);
         const currentMemberIds = current.map(m => m.profile_id);
         const memberships = profiles
@@ -66,13 +86,22 @@ export class GroupService {
                     id: uuid(),
                     group_id: group.id!,
                     profile_id: p.id!,
-                    roles: roles ?? []
+                    roles: memberRoles
                 }
             ));
         if (memberships.length > 0) {
             await this.membershipDao.batchInsert(memberships);
         }
         return this.dao.getById(group.id!);
+    }
+
+    async setRoles(group: Group, profile: Profile, roles: string[]): Promise<Membership> {
+        const cleaned = this.normalizeRoles(roles);
+        const membership = await this.membershipDao.findByGroupAndProfile(group, profile);
+        if (!membership) {
+            throw new Error(`${profile.name} is not a member of ${group.name}.`);
+        }
+        return this.membershipDao.update(membership.id!, { roles: cleaned });
     }
 
     async removeProfiles(group: Group, profiles: Profile[]): Promise<Group | null> {

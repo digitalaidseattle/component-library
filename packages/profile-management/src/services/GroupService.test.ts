@@ -30,6 +30,7 @@ describe('GroupService tests', () => {
             findByGroupId: vi.fn().mockResolvedValue([]),
             findByGroupAndProfile: vi.fn(),
             batchInsert: vi.fn(),
+            update: vi.fn().mockImplementation(async (id, changes) => ({ id, ...changes })),
             delete: vi.fn()
         } as unknown as MembershipsDao;
         service = new GroupService(groupDao, membershipDao);
@@ -120,5 +121,44 @@ describe('GroupService tests', () => {
         await service.removeProfiles(group, [ada]);
 
         expect(membershipDao.delete).not.toHaveBeenCalled();
+    });
+
+    describe('roles', () => {
+
+        const restricted = () => new GroupService(groupDao, membershipDao, ['leader', 'volunteer']);
+
+        it('getRoles returns the venture role list', () => {
+            expect(service.getRoles()).toEqual([]);
+            expect(restricted().getRoles()).toEqual(['leader', 'volunteer']);
+        });
+
+        it('normalizeRoles trims and drops blanks and duplicates', () => {
+            expect(service.normalizeRoles([' leader ', '', 'leader', 'driver'])).toEqual(['leader', 'driver']);
+        });
+
+        it('rejects roles that are not in the venture list', () => {
+            expect(() => restricted().normalizeRoles(['leader', 'chair'])).toThrow('Unknown role: chair');
+        });
+
+        it('setRoles updates the membership', async () => {
+            vi.mocked(membershipDao.findByGroupAndProfile).mockResolvedValue({ id: 'm1' } as Membership);
+
+            const updated = await restricted().setRoles(group, ada, ['leader', ' leader']);
+
+            expect(membershipDao.update).toHaveBeenCalledWith('m1', { roles: ['leader'] });
+            expect(updated.roles).toEqual(['leader']);
+        });
+
+        it('setRoles fails when the person is not a member', async () => {
+            vi.mocked(membershipDao.findByGroupAndProfile).mockResolvedValue(null);
+
+            await expect(service.setRoles(group, ada, ['leader'])).rejects.toThrow('Ada is not a member of Team A.');
+            expect(membershipDao.update).not.toHaveBeenCalled();
+        });
+
+        it('addProfiles rejects unknown roles before inserting', async () => {
+            await expect(restricted().addProfiles(group, [ada], ['chair'])).rejects.toThrow('Unknown role: chair');
+            expect(membershipDao.batchInsert).not.toHaveBeenCalled();
+        });
     });
 });

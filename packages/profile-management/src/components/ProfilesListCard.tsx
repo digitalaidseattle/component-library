@@ -6,11 +6,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 import { DeleteOutlined, PlusCircleOutlined } from "@ant-design/icons";
-import { Box, Card, CardContent, CardHeader, IconButton, Stack, TextField, Tooltip } from "@mui/material";
+import {
+    Box, Card, CardContent, CardHeader, Chip, FormControl, IconButton, InputLabel,
+    MenuItem, Select, Stack, TextField, Tooltip
+} from "@mui/material";
 import { DataGrid, GridColDef, GridRowParams, GridRowSelectionModel } from "@mui/x-data-grid";
 import { useNavigate } from "react-router-dom";
 
-import { LoadingContext, useNotifications } from "@digitalaidseattle/core";
+import { Identifier, LoadingContext, useNotifications } from "@digitalaidseattle/core";
 import { ConfirmationDialog, InputOption } from "@digitalaidseattle/mui";
 import { Profile } from "../api";
 import { Configuration } from "../services";
@@ -44,6 +47,7 @@ export const ProfilesListCard: React.FC<Props> = ({
 }) => {
 
     const profileService = Configuration.getInstance().getProfileService();
+    const groupService = Configuration.getInstance().getGroupService();
 
     const notifications = useNotifications();
     const navigate = useNavigate();
@@ -52,6 +56,8 @@ export const ProfilesListCard: React.FC<Props> = ({
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [search, setSearch] = useState<string>('');
     const [statusFilter, setStatusFilter] = useState<StatusFilter>('active');
+    const [rolesByProfile, setRolesByProfile] = useState<Map<Identifier, string[]>>(new Map());
+    const [roleFilter, setRoleFilter] = useState<string>('');
     const [newProfile, setNewProfile] = useState<Profile>();
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
 
@@ -61,14 +67,27 @@ export const ProfilesListCard: React.FC<Props> = ({
 
     const rows = useMemo(() => profiles
         .filter(p => matchesStatus(p, statusFilter))
-        .filter(p => matchesSearch(p, search)),
-        [profiles, search, statusFilter]);
+        .filter(p => matchesSearch(p, search))
+        .filter(p => !roleFilter || (rolesByProfile.get(p.id!) ?? []).includes(roleFilter)),
+        [profiles, search, statusFilter, roleFilter, rolesByProfile]);
+
+    // the venture's role list, or else every role in use
+    const roleOptions = useMemo(() => {
+        const configured = groupService.getRoles();
+        if (configured.length > 0) {
+            return configured;
+        }
+        return [...new Set([...rolesByProfile.values()].flat())].sort();
+    }, [rolesByProfile]);
 
     function fetchData() {
         setLoading(true);
-        profileService
-            .getAll()
-            .then(data => setProfiles(data))
+        Promise
+            .all([profileService.getAll(), profileService.getRolesByProfile()])
+            .then(([data, roles]) => {
+                setProfiles(data);
+                setRolesByProfile(roles);
+            })
             .catch(error => {
                 console.error("Error fetching profiles:", error);
                 notifications.error(`Failed to retrieve profiles: ${message(error)}`);
@@ -136,6 +155,19 @@ export const ProfilesListCard: React.FC<Props> = ({
         { field: "email", headerName: "Email", flex: 1, minWidth: 200 },
         { field: "phone", headerName: "Phone" },
         {
+            field: "roles",
+            headerName: "Roles",
+            flex: 1,
+            minWidth: 140,
+            valueGetter: (_value, row) => (rolesByProfile.get(row.id!) ?? []).join(', '),
+            renderCell: (params) =>
+                <Stack direction="row" gap={0.5}>
+                    {(rolesByProfile.get(params.row.id!) ?? []).map(role =>
+                        <Chip key={role} size="small" label={role} />
+                    )}
+                </Stack>
+        },
+        {
             field: "status",
             headerName: "Status",
             renderCell: (params) => <StatusChip status={params.row.status} />
@@ -157,6 +189,19 @@ export const ProfilesListCard: React.FC<Props> = ({
                             onChange={(evt) => setSearch(evt.target.value)}
                             sx={{ flexGrow: 1, maxWidth: 360 }} />
                         <StatusFilterSelect id="profile-status-filter" value={statusFilter} onChange={setStatusFilter} />
+                        <FormControl size="small" sx={{ minWidth: 140 }}>
+                            <InputLabel id="profile-role-filter-label" shrink>Role</InputLabel>
+                            <Select
+                                labelId="profile-role-filter-label"
+                                label="Role"
+                                displayEmpty
+                                notched
+                                value={roleFilter}
+                                onChange={(evt) => setRoleFilter(evt.target.value)}>
+                                <MenuItem value="">Any role</MenuItem>
+                                {roleOptions.map(role => <MenuItem key={role} value={role}>{role}</MenuItem>)}
+                            </Select>
+                        </FormControl>
                         <Box sx={{ flexGrow: 1 }} />
                         <Tooltip title="Add person">
                             <IconButton color="primary"

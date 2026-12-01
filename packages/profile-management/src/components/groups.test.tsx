@@ -42,6 +42,8 @@ beforeEach(() => {
         { id: 'm1', group_id: 'g1', profile_id: 'p1', roles: ['leader'] } as Membership
     ]);
     vi.spyOn(groupService, 'addProfiles').mockImplementation(async (g, ps) => ({ ...g, members: [...g.members!, ...ps] }));
+    vi.spyOn(groupService, 'setRoles').mockImplementation(async (g, p, roles) =>
+        ({ id: 'm1', group_id: g.id, profile_id: p.id, roles } as Membership));
     vi.spyOn(groupService, 'removeProfiles').mockImplementation(async (g, ps) =>
         ({ ...g, members: g.members!.filter(m => !ps.some(p => p.id === m.id)) }));
     Configuration.props({ profileService, groupService });
@@ -105,11 +107,32 @@ describe('GroupDetailCard', () => {
         expect(options.map(o => o.textContent)).toEqual(['Bob Byte (p2@example.org)']);
 
         fireEvent.click(options[0]);
+        const rolesInput = within(dialog).getByLabelText('Roles (optional)');
+        fireEvent.change(rolesInput, { target: { value: 'driver' } });
+        fireEvent.keyDown(rolesInput, { key: 'Enter' });
         fireEvent.click(within(dialog).getByText('Add'));
 
         await waitFor(() => expect(onChange).toHaveBeenCalledOnce());
         expect(vi.mocked(groupService.addProfiles).mock.calls[0][1]).toEqual([bob]);
+        expect(vi.mocked(groupService.addProfiles).mock.calls[0][2]).toEqual(['driver']);
         expect(onChange.mock.calls[0][0].members).toEqual([ada, bob]);
+    });
+
+    it('edits a member\'s roles from the venture list', async () => {
+        groupService.roles = ['leader', 'driver'];
+        render(<GroupDetailCard group={teamA} />);
+        await screen.findByText('leader');
+
+        fireEvent.click(screen.getByLabelText('Edit roles for Ada Lovelace'));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText('Roles for Ada Lovelace in Team A')).toBeTruthy();
+        fireEvent.mouseDown(within(dialog).getByLabelText('Roles'));
+        fireEvent.click(await screen.findByRole('option', { name: 'driver' }));
+        fireEvent.click(within(dialog).getByText('Save'));
+
+        await waitFor(() => expect(groupService.setRoles).toHaveBeenCalledOnce());
+        expect(vi.mocked(groupService.setRoles).mock.calls[0][2]).toEqual(['leader', 'driver']);
+        expect(await screen.findByText('driver')).toBeTruthy();
     });
 
     it('removes a member after confirming', async () => {

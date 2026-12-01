@@ -28,6 +28,7 @@ describe('ProfileService tests', () => {
             delete: vi.fn()
         } as unknown as AddressDao;
         membershipDao = {
+            getAll: vi.fn(),
             findGroupsByProfileId: vi.fn()
         } as unknown as MembershipsDao;
         service = new ProfileService(profileDao, addressDao, membershipDao);
@@ -107,5 +108,19 @@ describe('ProfileService tests', () => {
         await service.getGroups({ id: 'p1' } as Profile);
 
         expect(membershipDao.findGroupsByProfileId).toHaveBeenCalledWith('p1');
+    });
+
+    it('getRolesByProfile combines roles across groups', async () => {
+        vi.mocked(membershipDao.getAll).mockResolvedValue([
+            { id: 'm1', group_id: 'g1', profile_id: 'p1', roles: ['leader'] },
+            { id: 'm2', group_id: 'g2', profile_id: 'p1', roles: ['driver', 'leader'] },
+            { id: 'm3', group_id: 'g1', profile_id: 'p2', roles: [] }
+        ]);
+
+        const roles = await service.getRolesByProfile();
+
+        expect(roles.get('p1')).toEqual(['driver', 'leader']);
+        expect(roles.get('p2')).toEqual([]);
+        expect(roles.get('p3')).toBeUndefined();
     });
 });

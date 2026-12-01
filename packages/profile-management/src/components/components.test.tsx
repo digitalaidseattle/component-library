@@ -24,6 +24,7 @@ let profileService: ProfileService;
 beforeEach(() => {
     profileService = new ProfileService({} as any, {} as any, {} as any);
     vi.spyOn(profileService, 'getAll').mockResolvedValue([ada, bob, cy]);
+    vi.spyOn(profileService, 'getRolesByProfile').mockResolvedValue(new Map([['p1', ['leader']], ['p2', []]]));
     vi.spyOn(profileService, 'create').mockImplementation(async (p) => p!);
     vi.spyOn(profileService, 'save').mockImplementation(async (p) => p);
     vi.spyOn(profileService, 'delete').mockResolvedValue();
@@ -93,6 +94,31 @@ describe('ProfilesListCard', () => {
         expect(created.email).toBe('dee@example.org');
         expect(created.status).toBe('active');
         expect(profileService.getAll).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows roles and filters by role', async () => {
+        renderList();
+        await screen.findByText('Ada Lovelace');
+        expect(screen.getByText('leader')).toBeTruthy();
+
+        fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Role' }));
+        fireEvent.click(within(screen.getByRole('listbox')).getByText('leader'));
+
+        await waitFor(() => expect(screen.queryByText('Bob Byte')).toBeNull());
+        expect(screen.getByText('Ada Lovelace')).toBeTruthy();
+    });
+
+    it('offers the venture role list in the role filter', async () => {
+        Configuration.props({
+            profileService,
+            groupService: new GroupService({} as any, {} as any, ['leader', 'driver'])
+        });
+        renderList();
+        await screen.findByText('Ada Lovelace');
+
+        fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Role' }));
+        const options = within(screen.getByRole('listbox')).getAllByRole('option').map(o => o.textContent);
+        expect(options).toEqual(['Any role', 'leader', 'driver']);
     });
 
     it('shows venture columns', async () => {

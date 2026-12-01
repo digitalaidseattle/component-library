@@ -72,6 +72,18 @@ export class ProfileService {
         return this.dao.getById(profile.id!);
     }
 
+    // each person's roles across all their groups
+    async getRolesByProfile(): Promise<Map<Identifier, string[]>> {
+        const memberships = await this.membershipDao.getAll();
+        const byProfile = new Map<Identifier, Set<string>>();
+        memberships.forEach(m => {
+            const roles = byProfile.get(m.profile_id) ?? new Set<string>();
+            (m.roles ?? []).forEach(r => roles.add(r));
+            byProfile.set(m.profile_id, roles);
+        });
+        return new Map([...byProfile].map(([id, roles]) => [id, [...roles].sort()]));
+    }
+
     async getGroups(profile: Profile): Promise<Group[]> {
         return this.membershipDao.findGroupsByProfileId(profile.id!);
     }

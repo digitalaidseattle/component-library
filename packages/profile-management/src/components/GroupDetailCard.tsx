@@ -5,7 +5,7 @@
  */
 import React, { ReactNode, useEffect, useMemo, useState } from "react";
 
-import { EditOutlined, UserAddOutlined, UserDeleteOutlined } from "@ant-design/icons";
+import { EditOutlined, TagsOutlined, UserAddOutlined, UserDeleteOutlined } from "@ant-design/icons";
 import {
     Avatar, Card, CardContent, CardHeader, Chip, IconButton, List, ListItem,
     ListItemAvatar, ListItemText, Stack, Tooltip, Typography
@@ -16,6 +16,7 @@ import { ConfirmationDialog, InputOption } from "@digitalaidseattle/mui";
 import { Group, Profile } from "../api";
 import { Configuration } from "../services";
 import { AddMembersDialog } from "./AddMembersDialog";
+import { EditRolesDialog } from "./EditRolesDialog";
 import { GroupDialog } from "./GroupDialog";
 import { StatusChip } from "./StatusControls";
 
@@ -42,6 +43,7 @@ export const GroupDetailCard = <T extends Group,>({
     const [editOpen, setEditOpen] = useState<boolean>(false);
     const [candidates, setCandidates] = useState<Profile[]>();
     const [toRemove, setToRemove] = useState<Profile>();
+    const [rolesFor, setRolesFor] = useState<Profile>();
     const [roles, setRoles] = useState<Map<Identifier, string[]>>(new Map());
 
     const members = useMemo(() => [...(group.members ?? [])]
@@ -88,9 +90,9 @@ export const GroupDetailCard = <T extends Group,>({
             });
     }
 
-    function handleAddMembers(selected: Profile[]) {
+    function handleAddMembers(selected: Profile[], newRoles: string[]) {
         setCandidates(undefined);
-        groupService.addProfiles(group, selected)
+        groupService.addProfiles(group, selected, newRoles)
             .then(reloaded => {
                 notifications.success(selected.length === 1 ? `Added ${selected[0].name}.` : `Added ${selected.length} members.`);
                 updated(reloaded);
@@ -98,6 +100,20 @@ export const GroupDetailCard = <T extends Group,>({
             .catch(error => {
                 console.error("Error adding members:", error);
                 notifications.error(`Failed to add members: ${message(error)}`);
+            });
+    }
+
+    function handleRoles(newRoles: string[]) {
+        const profile = rolesFor!;
+        setRolesFor(undefined);
+        groupService.setRoles(group, profile, newRoles)
+            .then(membership => {
+                setRoles(new Map(roles).set(profile.id!, membership.roles ?? []));
+                notifications.success(`Updated roles for ${profile.name}.`);
+            })
+            .catch(error => {
+                console.error("Error saving roles:", error);
+                notifications.error(`Failed to save roles: ${message(error)}`);
             });
     }
 
@@ -154,17 +170,24 @@ export const GroupDetailCard = <T extends Group,>({
                             {members.map(member =>
                                 <ListItem key={member.id}
                                     secondaryAction={
-                                        <Tooltip title="Remove from group">
-                                            <IconButton edge="end" aria-label={`Remove ${member.name}`} onClick={() => setToRemove(member)}>
-                                                <UserDeleteOutlined />
-                                            </IconButton>
-                                        </Tooltip>
+                                        <Stack direction="row">
+                                            <Tooltip title="Edit roles">
+                                                <IconButton aria-label={`Edit roles for ${member.name}`} onClick={() => setRolesFor(member)}>
+                                                    <TagsOutlined />
+                                                </IconButton>
+                                            </Tooltip>
+                                            <Tooltip title="Remove from group">
+                                                <IconButton edge="end" aria-label={`Remove ${member.name}`} onClick={() => setToRemove(member)}>
+                                                    <UserDeleteOutlined />
+                                                </IconButton>
+                                            </Tooltip>
+                                        </Stack>
                                     }>
                                     <ListItemAvatar>
                                         <Avatar src={member.pic_url ?? undefined} alt={member.name}>{member.name?.charAt(0)}</Avatar>
                                     </ListItemAvatar>
                                     <ListItemText primary={member.name} secondary={member.email} />
-                                    <Stack direction="row" gap={0.5} sx={{ mr: 2 }}>
+                                    <Stack direction="row" gap={0.5} sx={{ mr: 8 }}>
                                         {(roles.get(member.id!) ?? []).map(role =>
                                             <Chip key={role} size="small" label={role} />
                                         )}
@@ -185,8 +208,16 @@ export const GroupDetailCard = <T extends Group,>({
             <AddMembersDialog
                 open={candidates !== undefined}
                 candidates={candidates ?? []}
+                roleOptions={groupService.getRoles()}
                 onSubmit={handleAddMembers}
                 onCancel={() => setCandidates(undefined)} />
+            <EditRolesDialog
+                open={rolesFor !== undefined}
+                title={`Roles for ${rolesFor?.name ?? ''} in ${group.name}`}
+                roles={rolesFor ? roles.get(rolesFor.id!) ?? [] : []}
+                options={groupService.getRoles()}
+                onSubmit={handleRoles}
+                onCancel={() => setRolesFor(undefined)} />
             <ConfirmationDialog
                 title="Remove member"
                 message={`Remove ${toRemove?.name ?? ''} from ${group.name}?`}
