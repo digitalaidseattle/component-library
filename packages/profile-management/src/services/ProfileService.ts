@@ -1,6 +1,7 @@
 import { Identifier } from "@digitalaidseattle/core";
 import { Address, AddressDao, Group, MembershipsDao, Profile, ProfileDao } from "../api/types";
 import { v4 as uuid } from 'uuid';
+import { ImportRow, ImportSummary, toProfile } from "./profileImport";
 
 export class ProfileService {
 
@@ -56,6 +57,27 @@ export class ProfileService {
     async save(profile: Profile): Promise<Profile> {
         // TODO compare addresses
         return this.dao.upsert(this.withDisplayName(profile));
+    }
+
+    // Saves checked import rows. Rows with errors or marked skip are not saved.
+    async importProfiles(rows: ImportRow[]): Promise<ImportSummary> {
+        const toSave = rows.filter(r => r.action === 'create' || r.action === 'update');
+        const results = await Promise.allSettled(toSave.map(row => {
+            const profile = this.withDisplayName(toProfile(row, this.empty()));
+            return row.action === 'create' ? this.dao.insert(profile) : this.dao.upsert(profile);
+        }));
+        const saved = (action: string) => results.filter((r, i) => r.status === 'fulfilled' && toSave[i].action === action).length;
+        results.forEach((r, i) => {
+            if (r.status === 'rejected') {
+                console.error(`Import failed for line ${toSave[i].line}:`, r.reason);
+            }
+        });
+        return {
+            created: saved('create'),
+            updated: saved('update'),
+            skipped: rows.length - toSave.length,
+            failed: results.filter(r => r.status === 'rejected').length
+        };
     }
 
     async delete(id: Identifier): Promise<void> {

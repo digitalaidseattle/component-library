@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useMemo, useState } from "react";
 
-import { DeleteOutlined, PlusCircleOutlined } from "@ant-design/icons";
+import { DeleteOutlined, DownloadOutlined, PlusCircleOutlined, UploadOutlined } from "@ant-design/icons";
 import {
     Box, Card, CardContent, CardHeader, Chip, FormControl, IconButton, InputLabel,
     MenuItem, Select, Stack, TextField, Tooltip
@@ -16,11 +16,22 @@ import { useNavigate } from "react-router-dom";
 import { Identifier, LoadingContext, useNotifications } from "@digitalaidseattle/core";
 import { ConfirmationDialog, InputOption } from "@digitalaidseattle/mui";
 import { Profile } from "../api";
-import { Configuration } from "../services";
+import { Configuration, ImportRow, profilesToRows, toCsv } from "../services";
+import { ImportProfilesDialog } from "./ImportProfilesDialog";
 import { ProfileDialog } from "./ProfileDialog";
 import { matchesStatus, StatusChip, StatusFilter, StatusFilterSelect } from "./StatusControls";
 
 const message = (error: unknown) => error instanceof Error ? error.message : "Unknown error";
+
+export function downloadCsv(fileName: string, csv: string) {
+    // the BOM tells Excel the file is UTF-8
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+}
 
 export function matchesSearch(profile: Profile, search: string): boolean {
     const term = search.trim().toLowerCase();
@@ -60,6 +71,7 @@ export const ProfilesListCard: React.FC<Props> = ({
     const [roleFilter, setRoleFilter] = useState<string>('');
     const [newProfile, setNewProfile] = useState<Profile>();
     const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
+    const [importOpen, setImportOpen] = useState<boolean>(false);
 
     useEffect(() => {
         fetchData();
@@ -135,6 +147,43 @@ export const ProfilesListCard: React.FC<Props> = ({
         }
     }
 
+    const handleImport = (importRows: ImportRow[]) => {
+        setImportOpen(false);
+        setLoading(true);
+        profileService.importProfiles(importRows)
+            .then(({ created, updated, skipped, failed }) => {
+                const summary = `Imported: ${created} new, ${updated} updated, ${skipped} skipped.`;
+                if (failed > 0) {
+                    notifications.error(`${summary} ${failed} could not be saved.`);
+                } else {
+                    notifications.success(summary);
+                }
+                fetchData();
+            })
+            .catch(error => {
+                console.error("Error importing profiles:", error);
+                notifications.error(`Failed to import: ${message(error)}`);
+            })
+            .finally(() => setLoading(false));
+    }
+
+    // exports the people currently shown, with their roles and groups
+    const handleExport = () => {
+        groupService.getAll()
+            .then(groups => {
+                const groupsByProfile = new Map<Identifier, string[]>();
+                groups.forEach(group => (group.members ?? []).forEach(member => {
+                    groupsByProfile.set(member.id!, [...(groupsByProfile.get(member.id!) ?? []), group.name]);
+                }));
+                const date = new Date().toISOString().slice(0, 10);
+                downloadCsv(`people-${date}.csv`, toCsv(profilesToRows(rows, rolesByProfile, groupsByProfile)));
+            })
+            .catch(error => {
+                console.error("Error exporting profiles:", error);
+                notifications.error(`Failed to export: ${message(error)}`);
+            });
+    }
+
     function handleRowSelection(model: GridRowSelectionModel) {
         if (model) {
             if (model.type === "include") {
@@ -203,6 +252,18 @@ export const ProfilesListCard: React.FC<Props> = ({
                             </Select>
                         </FormControl>
                         <Box sx={{ flexGrow: 1 }} />
+                        <Tooltip title="Import from CSV">
+                            <IconButton aria-label="Import from CSV" onClick={() => setImportOpen(true)}>
+                                <UploadOutlined />
+                            </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Export shown people to CSV">
+                            <Box>
+                                <IconButton aria-label="Export to CSV" onClick={handleExport} disabled={rows.length === 0}>
+                                    <DownloadOutlined />
+                                </IconButton>
+                            </Box>
+                        </Tooltip>
                         <Tooltip title="Add person">
                             <IconButton color="primary"
                                 aria-label="Add person"
@@ -263,6 +324,11 @@ export const ProfilesListCard: React.FC<Props> = ({
                     extraFields={extraFields}
                     onChange={handleNewProfile} />
             }
+            <ImportProfilesDialog
+                open={importOpen}
+                existing={profiles}
+                onImport={handleImport}
+                onCancel={() => setImportOpen(false)} />
             <ConfirmationDialog
                 title="Delete"
                 message={`Delete ${selectedIds.length} ${selectedIds.length === 1 ? 'person' : 'people'}? This cannot be undone.`}
