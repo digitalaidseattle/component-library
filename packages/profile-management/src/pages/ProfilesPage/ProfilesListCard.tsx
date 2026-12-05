@@ -1,40 +1,48 @@
 import React, { useEffect, useState } from "react";
 
 
-import { CopyOutlined, DeleteOutlined, PlusCircleOutlined } from "@ant-design/icons";
+import { DeleteOutlined, PlusCircleOutlined } from "@ant-design/icons";
 import { Box, Card, CardContent, CardHeader, IconButton, Toolbar, Tooltip } from "@mui/material";
 import { DataGrid, GridColDef, GridRowParams, GridRowSelectionModel } from "@mui/x-data-grid";
 import { useNavigate } from "react-router-dom";
 
 import { LoadingContext, useNotifications } from "@digitalaidseattle/core";
-import { getConfiguration, ProfileService } from "../services";
-import { Profile } from "../api";
+import { Configuration } from "../../Configuration";
+import { Profile } from "../../services";
 
 export const ProfilesListCard: React.FC<{ detailPath?: string }> = ({ detailPath = "profile" }) => {
 
-    const profileService = ProfileService.getInstance();
+    const profileService = Configuration.getInstance().profileService;
 
     const notifications = useNotifications();
     const navigate = useNavigate();
     const { loading, setLoading } = React.useContext(LoadingContext);
     const [profile, setProfiles] = useState<Profile[]>([]);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const [refresh, setRefresh] = useState<boolean>(true);
 
     useEffect(() => {
-        fetchData();
-    }, []);
-
-    function fetchData() {
+        let active = true;
         setLoading(true);
-        profileService
-            .getAll()
-            .then(data => setProfiles(data))
-            .catch(error => {
-                console.error("Error fetching projects:", error);
-                notifications.error(`Failed to retrieve projects: ${error instanceof Error ? error.message : "Unknown error"}`);
-            })
-            .finally(() => setLoading(false));
-    }
+        if (refresh) {
+            console.log(profileService);
+            profileService.getAll()
+                .then(data => {
+                    if (active) {
+                        console.log(data)
+                        setProfiles(data);
+                    }
+                })
+                .catch(err => {
+                    console.error('Error fetching profiles:', err);
+                })
+                .finally(() => {
+                    setLoading(false);
+                    setRefresh(false);
+                });
+        }
+        return () => { active = false; };
+    }, [refresh]);
 
     const handleRowDoubleClick = (params: GridRowParams<Profile>) => {
         if (params.row.id) {
@@ -56,7 +64,7 @@ export const ProfilesListCard: React.FC<{ detailPath?: string }> = ({ detailPath
         Promise
             .all(selectedIds.map(id => profileService.delete(id)))
             .then(() => {
-                fetchData();
+                setRefresh(true);
                 notifications.success("Projects deleted!")
             })
             .catch(error => {
@@ -67,7 +75,7 @@ export const ProfilesListCard: React.FC<{ detailPath?: string }> = ({ detailPath
     }
 
     const handleAdd = async () => {
-        profileService.create()
+        profileService.insert(profileService.empty())
             .then(profile => navigate(`/${detailPath}/${profile.id}`))
     }
 

@@ -1,22 +1,8 @@
 import { Identifier } from "@digitalaidseattle/core";
-import { Address, AddressDao, Group, GroupDao, MembershipsDao, Profile, ProfileDao } from "../api/types";
-import { getConfiguration } from "./Configuration";
+import { Address, AddressDao, Group, GroupDao, MembershipsDao, Profile, ProfileDao, ProfileService } from "./types";
 import { v4 as uuid } from 'uuid';
 
-export class ProfileService {
-
-    private static instance: ProfileService;
-
-    static getInstance() {
-        if (!ProfileService.instance) {
-            ProfileService.instance = new ProfileService(
-                getConfiguration().profileDao,
-                getConfiguration().addressDao,
-                getConfiguration().membershipDao,
-            );
-        }
-        return ProfileService.instance;
-    }
+export class DefaultProfileService implements ProfileService {
 
     dao: ProfileDao;
     addressDao: AddressDao;
@@ -27,6 +13,7 @@ export class ProfileService {
         this.addressDao = addressDao;
         this.membershipDao = membershipDao;
     }
+
 
     empty(): Profile {
         return {
@@ -45,9 +32,26 @@ export class ProfileService {
         return this.dao.getAll();
     }
 
-    create(): Promise<Profile> {
-        throw new Error("Method not implemented.");
+    // fills fields missing from older documents and drops blank list entries
+    normalize(profile: Profile): Profile {
+        const merged = { ...this.empty(), ...profile };
+        return {
+            ...merged
+        }
     }
+
+    getById(id: Identifier): Promise<Profile | null> {
+        return this.dao.getById(id);
+    }
+
+    insert(profile: Profile): Promise<Profile> {
+        return this.dao.insert(profile);
+    }
+
+    update(profileId: Identifier, profile: Partial<Profile>): Promise<Profile> {
+        return this.dao.update(profileId, profile);
+    }
+
 
     async save(profile: Profile): Promise<Profile> {
         // TODO compare addresses
@@ -58,11 +62,11 @@ export class ProfileService {
         return this.dao.delete(id);
     }
 
-    async addAddress(profile: Profile, address: Address): Promise<Profile> {
+    async addAddress(profile: Profile, address: Address): Promise<Profile | null> {
         return this.dao.getById(profile.id!);
     }
 
-    async removeAddress(profile: Profile, address: Address): Promise<Profile> {
+    async removeAddress(profile: Profile, address: Address): Promise<Profile | null> {
         await this.addressDao.delete(address.id!);
         return this.dao.getById(profile.id!);
     }

@@ -1,1 +1,2 @@
-export * from "./ProfilesListCard";
+export * from "./SearchField";
+export * from "./SearchToolbar";

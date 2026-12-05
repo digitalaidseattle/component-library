@@ -27,25 +27,19 @@ import {
 } from "@digitalaidseattle/firebase";
 import { LayoutConfigurationProvider } from "@digitalaidseattle/mui";
 
-import {
-  Configuration as ContentGenerationConfiguration,
-  TransactionService
-} from '@digitalaidseattle/content-generation';
-import {
-  GeminiAiService,
-  Configuration as GeminiConfiguration,
-  GeminiContentService,
-  GeminiProjectService
-} from '@digitalaidseattle/content-generation/gemini';
 
-import { NodeService, ProfileService, Configuration as ProgramManagmentConfigucation } from "@digitalaidseattle/project-management";
+// import { Configuration as ProjectManagementConfiguration } from "@digitalaidseattle/project-management";
+import { Configuration as ProfileManagementConfiguration } from "@digitalaidseattle/profile-management";
 import { Configuration as SuperhumanConfiguration } from "@digitalaidseattle/superhuman";
-import { NodeDao, ProfileDao, ProgramDao } from './pages/program-management';
 
 import "./App.css";
 import { Config } from './Config';
 import { routes } from './routes';
-import { VEProgramService } from './venture-evaluation/services/VEProgramService';
+import { AddressDao } from './services/AddressDao';
+import { GroupDao } from './services/GroupDao';
+import { FirebaseGroupService } from './services/GroupService';
+import { ProfileDao } from './services/ProfileDao';
+import { FirebaseProfileService } from './services/ProfileService';
 
 const App: React.FC = () => {
 
@@ -72,23 +66,23 @@ const App: React.FC = () => {
       measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID
     });
 
-    GeminiConfiguration.props({
-      storage_folder: import.meta.env.VITE_FIREBASE_STORAGE_FOLDER,
-      apiKey: import.meta.env.VITE_GEMINI_API_KEY
-    })
+    const profileDao = ProfileDao.getInstance();
+    const addressDao = AddressDao.getInstance();
 
-    ContentGenerationConfiguration.props({
-      aiService: GeminiAiService.getInstance(),
-      projectService: GeminiProjectService.getInstance(),
-      projectContentService: GeminiContentService.getInstance(),
-      projectTransactionService: TransactionService.getInstance()
-    });
+    // ProjectManagementConfiguration.props(
+    //   {
+    //     programService: ProgramService;
+    //     nodeService: NodeService;
+    //     profileService: ProfileService;
+    //     profileService: new FirebaseProfileService(profileDao, addressDao),
+    //     groupService: new FirebaseGroupService(GroupDao.getInstance()),
+    //   }
+    // )
 
-    ProgramManagmentConfigucation.props(
+    ProfileManagementConfiguration.props(
       {
-        profileService: new ProfileService(ProfileDao.getInstance()),
-        programService: new VEProgramService(ProgramDao.getInstance()),
-        nodeService: new NodeService(NodeDao.getInstance())
+        profileService: new FirebaseProfileService(profileDao, addressDao),
+        groupService: new FirebaseGroupService(GroupDao.getInstance()),
       }
     )
 

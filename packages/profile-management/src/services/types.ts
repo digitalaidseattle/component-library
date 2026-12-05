@@ -56,3 +56,29 @@ export interface MembershipsDao extends DataAccessObject<Membership> {
 };
 
 export interface AddressDao extends DataAccessObject<Membership> { };
+
+export interface GroupService {
+    normalize(group: Group): Group;
+    empty(): Group;
+    getAll(): Promise<Group[]>;
+    getById(id: Identifier): Promise<Group | null>;
+    save(group: Group): Promise<Group>;
+    insert(group: Group): Promise<Group>;
+    delete(group: Group): Promise<void>;
+    addProfiles(group: Group, profiles: Profile[], roles?: string[]): Promise<Group | null>;
+    removeProfiles(group: Group, profiles: Profile[]): Promise<Group | null>;
+};
+
+export interface ProfileService {
+    normalize(group: Profile): Profile;
+    empty(): Profile;
+    getAll(): Promise<Profile[]>;
+    getById(id: Identifier): Promise<Profile | null>;
+    save(profile: Profile): Promise<Profile>;
+    insert(profile: Profile): Promise<Profile>;
+    update(profileId: Identifier, profile: Partial<Profile>): Promise<Profile>;
+    delete(id: Identifier): Promise<void>;
+    addAddress(profile: Profile, address: Address): Promise<Profile | null>;
+    removeAddress(profile: Profile, address: Address): Promise<Profile | null>;
+    getGroups(profile: Profile): Promise<Group[]>;
+}

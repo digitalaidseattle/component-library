@@ -10,7 +10,6 @@
 // Provide a lightweight local declaration for the DataAccessObject used here.
 type DataAccessObject<T> = any;
 import { NodeService, ProfileService, ProgramService } from "./services";
-import { Profile, Program } from "./types";
 
 export type ConfigurationProps = {
     programService: ProgramService;

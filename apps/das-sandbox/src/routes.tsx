@@ -5,8 +5,8 @@
 */
 
 import { RouteObject } from 'react-router-dom';
+import { Typography } from "@mui/material";
 
-import { ProjectPage } from '@digitalaidseattle/content-generation';
 import {
   Error,
   Login,
@@ -14,18 +14,9 @@ import {
   MarkdownPage,
   MinimalLayout,
 } from "@digitalaidseattle/mui";
-import { NodePage, ProgramPage, ProgramsPage } from '@digitalaidseattle/project-management';
-import { GrantApplicationPage } from './grant-tracking/pages/Application';
-import { GrantApplicationsPage } from './grant-tracking/pages/Applications';
-import { FunderPage } from './grant-tracking/pages/Funder';
-import { FundersPage } from './grant-tracking/pages/Funders';
-import { ProgramPage as GrantProgramPage } from './grant-tracking/pages/Program';
-import { AiProjectsPage } from './pages/content-generation/AiProjectsPage';
-import { GrantProgramsPage } from './grant-tracking/pages/Programs';
-import { VentureTrackingPage } from './venture-evaluation/pages/VentureTracking';
-import { VentureDebriefPage } from './venture-evaluation/pages/VentureDebrief';
-import { VentureDebriefsPage } from './venture-evaluation/pages/VentureDebriefs';
-import { VentureTrackingDetails } from './venture-evaluation/pages/VentureTrackingDetails';
+import { ProgramsPage, ProgramPage } from '@digitalaidseattle/project-management';
+import { ProfilesPage, ProfilePage, GroupsPage, GroupPage } from '@digitalaidseattle/profile-management';
+
 
 const routes: RouteObject[] = [
   {
@@ -34,87 +25,50 @@ const routes: RouteObject[] = [
     children: [
       {
         path: "",
-        element: <AiProjectsPage />,
-      },
-      {
-        path: "ai-projects/:id",
-        element: <ProjectPage listPath={"ai-projects"} />,
-      }, {
-        path: "ai-projects",
-        element: <AiProjectsPage />,
+        element: <Typography>Home</Typography>,
       },
       {
         path: "privacy",
         element: <MarkdownPage filepath='privacy.md' />,
       },
+    ]
+  },
+  {
+    path: "/project-management",
+    element: <MainLayout sx={{ p: 1 }} />,
+    children: [
       {
-        path: "programs",
-        element: <ProgramsPage />,
-      },
-      {
-        path: "programs/:id",
+        path: "projects",
+        element: <ProgramsPage />
+      }, {
+        path: "project/:id",
         element: <ProgramPage />,
-      },
-      {
-        path: "programs/:program_id/nodes/:node_no",
-        element: <NodePage />,
-      },
-
-    ]
-  },
-  {
-    path: "/grant-tracking",
-    element: <MainLayout sx={{ p: 1 }} />,
-    children: [
-      {
-        path: "funders",
-        element: <FundersPage />,
-      }, {
-        path: "funders/:id",
-        element: <FunderPage />,
-      },
-      {
-        path: "programs",
-        element: <GrantProgramsPage />,
-      }, {
-        path: "programs/:id",
-        element: <GrantProgramPage />,
-      },
-      {
-        path: "applications",
-        element: <GrantApplicationsPage />,
-      }, {
-        path: "applications/:id",
-        element: <GrantApplicationPage />,
-      },
-    ]
-  },
-  {
-    path: "/venture-evaluation",
-    element: <MainLayout sx={{ p: 1 }} />,
-    children: [
-      {
-        path: 'programs',
-        element: <VentureTrackingPage />
-      },
-      {
-        path: "programs/:id",
-        element: <VentureTrackingDetails />,
-      },
-      {
-        path: "programs/:program_id/nodes/:node_no",
-        element: <NodePage />,
-      },
-      {
-        path: "debriefs",
-        element: <VentureDebriefsPage />,
-      },
-      {
-        path: "debriefs/:id",
-        element: <VentureDebriefPage />,
       }
     ]
   },
+  {
+    path: "/profile-management",
+    element: <MainLayout sx={{ p: 1 }} />,
+    children: [
+      {
+        path: 'profiles',
+        element: <ProfilesPage />
+      },
+      {
+        path: "profiles/:id",
+        element: <ProfilePage />,
+      },
+      {
+        path: "groups",
+        element: <GroupsPage />,
+      },
+      {
+        path: "groups/:id",
+        element: <GroupPage />
+      }
+    ]
+  },
+
   {
     path: "/",
     element: <MinimalLayout />,
