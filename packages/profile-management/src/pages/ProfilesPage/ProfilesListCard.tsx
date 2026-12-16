@@ -7,6 +7,7 @@ import { DataGrid, GridColDef, GridRowParams, GridRowSelectionModel } from "@mui
 import { useNavigate } from "react-router-dom";
 
 import { LoadingContext, useNotifications } from "@digitalaidseattle/core";
+import { ConfirmationDialog } from "@digitalaidseattle/mui";
 import { Configuration } from "../../Configuration";
 import { Profile } from "../../services";
 
@@ -20,6 +21,7 @@ export const ProfilesListCard: React.FC<{ detailPath?: string }> = ({ detailPath
     const [profile, setProfiles] = useState<Profile[]>([]);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [refresh, setRefresh] = useState<boolean>(true);
+    const [openDeleteDialog, setOpenDeleteDialog] = useState<boolean>(false);
 
     useEffect(() => {
         let active = true;
@@ -50,26 +52,18 @@ export const ProfilesListCard: React.FC<{ detailPath?: string }> = ({ detailPath
         }
     };
 
-    const handleDelete = () => {
-        // Confirm deletion
-        const confirmed = window.confirm(
-            "Are you sure you want to delete the projects? This action cannot be undone."
-        );
-
-        if (!confirmed) {
-            return;
-        }
-
+    const handleDeleteConfirm = () => {
+        setOpenDeleteDialog(false);
         setLoading(true);
         Promise
             .all(selectedIds.map(id => profileService.delete(id)))
             .then(() => {
                 setRefresh(true);
-                notifications.success("Projects deleted!")
+                notifications.success("Profiles deleted!")
             })
             .catch(error => {
-                console.error("Error deleting project:", error);
-                notifications.error(`Failed to delete project: ${error instanceof Error ? error.message : "Unknown error"}`);
+                console.error("Error deleting profiles:", error);
+                notifications.error(`Failed to delete profiles: ${error instanceof Error ? error.message : "Unknown error"}`);
             })
             .finally(() => setLoading(false));
     }
@@ -126,7 +120,7 @@ export const ProfilesListCard: React.FC<{ detailPath?: string }> = ({ detailPath
                 <Tooltip title="Delete Profile(s)">
                     <Box>
                         <IconButton color="error"
-                            onClick={handleDelete}
+                            onClick={() => setOpenDeleteDialog(true)}
                             disabled={selectedIds.length === 0} >
                             <DeleteOutlined />
                         </IconButton>
@@ -180,6 +174,14 @@ export const ProfilesListCard: React.FC<{ detailPath?: string }> = ({ detailPath
                     />
                 </CardContent>
             </Card>
+            {openDeleteDialog &&
+                <ConfirmationDialog
+                    title="Delete"
+                    message={`Delete ${selectedIds.length} profile(s)? This cannot be undone.`}
+                    open={openDeleteDialog}
+                    handleConfirm={handleDeleteConfirm}
+                    handleCancel={() => setOpenDeleteDialog(false)} />
+            }
         </>
     );
 };

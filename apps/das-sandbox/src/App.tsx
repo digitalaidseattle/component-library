@@ -67,7 +67,6 @@ const App: React.FC = () => {
     });
 
     const profileDao = ProfileDao.getInstance();
-    const addressDao = AddressDao.getInstance();
 
     // ProjectManagementConfiguration.props(
     //   {
@@ -81,7 +80,7 @@ const App: React.FC = () => {
 
     ProfileManagementConfiguration.props(
       {
-        profileService: new FirebaseProfileService(profileDao, addressDao),
+        profileService: new FirebaseProfileService(profileDao),
         groupService: new FirebaseGroupService(GroupDao.getInstance()),
       }
     )

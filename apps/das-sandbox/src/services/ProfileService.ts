@@ -1,24 +1,14 @@
 import { Identifier } from "@digitalaidseattle/core";
-import { Address, Group, Profile, ProfileService } from "@digitalaidseattle/profile-management";
+import { Address, DEFAULT_PHONE_KEY, Group, Profile, ProfileService } from "@digitalaidseattle/profile-management";
 import { v4 as uuid } from 'uuid';
 import { ProfileDao } from "./ProfileDao";
-import { AddressDao } from "./AddressDao";
 
 export class FirebaseProfileService implements ProfileService {
 
     dao: ProfileDao;
-    addressDao: AddressDao;
 
-    constructor(profileDao: ProfileDao, addressDao: AddressDao) {
+    constructor(profileDao: ProfileDao) {
         this.dao = profileDao;
-        this.addressDao = addressDao;
-    }
-
-    normalize(profile: Profile): Profile {
-        const merged = { ...this.empty(), ...profile };
-        return {
-            ...merged
-        }
     }
 
     empty(): Profile {
@@ -28,9 +18,9 @@ export class FirebaseProfileService implements ProfileService {
             first_name: '',
             last_name: 'none',
             email: '',
-            phone: '',
-            location: '',
-            pic_url: ''
+            phone: { [DEFAULT_PHONE_KEY]: '' },
+            pic_url: '',
+            searchKey: ''
         }
     }
 
@@ -38,37 +28,52 @@ export class FirebaseProfileService implements ProfileService {
         return this.dao.getAll();
     }
 
-    insert(profile: Profile): Promise<Profile> {
-        return this.dao.insert(profile);
-    }
-
-    update(profileId: Identifier, profile: Partial<Profile>): Promise<Profile> {
-        return this.dao.update(profileId, profile);
-    }
-
     getById(id: Identifier): Promise<Profile | null> {
         return this.dao.getById(id);
     }
 
-    async save(profile: Profile): Promise<Profile> {
-        // TODO compare addresses
-        return this.dao.upsert(profile);
+
+    insert(profile: Profile): Promise<Profile> {
+        return this.dao.insert({ ...profile, searchKey: this.calculateSearchKey(profile) });
+    }
+
+    update(profileId: Identifier, profile: Partial<Profile>): Promise<Profile> {
+        return this.dao.update(profileId, { ...profile, searchKey: this.calculateSearchKey(profile) });
+    }
+
+    save(profile: Profile): Promise<Profile> {
+        return this.dao.upsert({ ...profile, searchKey: this.calculateSearchKey(profile) });
     }
 
     async delete(id: Identifier): Promise<void> {
+        // TODO delete/update addresses, memberships
         return this.dao.delete(id);
     }
 
     async addAddress(profile: Profile, address: Address): Promise<Profile | null> {
-        return this.dao.getById(profile.id!);
+        return this.dao
+            .update(
+                profile.id!,
+                { addresses: [...(profile.addresses || []), address] }
+            );
     }
 
     async removeAddress(profile: Profile, address: Address): Promise<Profile | null> {
-        await this.addressDao.delete(address.id!);
-        return this.dao.getById(profile.id!);
+        return this.dao
+            .update(
+                profile.id!,
+                { addresses: (profile.addresses || []).filter(a => a.id !== address.id) }
+            );
     }
 
-    async getGroups(profile: Profile): Promise<Group[]> {
+    async getGroups(_profile: Profile): Promise<Group[]> {
         return []
+    }
+
+    calculateSearchKey(profile: Partial<Profile>): string {
+        const name = `${profile.first_name} ${profile.last_name}`;
+        const email = profile.email || '';
+        const phone = Object.values(profile.phone || {}).join(' ');
+        return `${name} ${email} ${phone}`.toLowerCase();
     }
 }

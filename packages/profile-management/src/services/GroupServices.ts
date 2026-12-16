@@ -1,5 +1,5 @@
 import { Identifier } from "@digitalaidseattle/core";
-import { Group, GroupDao, GroupService, MembershipsDao, Profile } from "./types";
+import { Group, GroupDao, GroupService, Membership, MembershipsDao, Profile } from "./types";
 import { v4 as uuid } from 'uuid';
 
 export class DefaultGroupService implements GroupService {
@@ -12,13 +12,15 @@ export class DefaultGroupService implements GroupService {
         this.membershipDao = membershipDao
     }
 
+
     empty(): Group {
         return {
             id: uuid(),
             name: '',
             description: '',
             type: 'none',
-            pic_url: null
+            pic_url: null,
+            searchKey: ''
         }
     }
 
@@ -49,11 +51,34 @@ export class DefaultGroupService implements GroupService {
         return this.dao.getById(id);
     }
 
+    // adds memberships to the group, skipping profiles that already belong to it
+    async addMemberships(group: Group, memberships: Membership[]): Promise<Group | null> {
+        const profileIds = new Set((group.memberships ?? []).map(m => m.profile_id));
+        const toAdd: Membership[] = [];
+        for (const membership of memberships) {
+            if (!profileIds.has(membership.profile_id)) {
+                profileIds.add(membership.profile_id);
+                toAdd.push({
+                    ...membership,
+                    id: membership.id ?? uuid(),
+                    group_id: group.id!,
+                    roles: membership.roles ?? []
+                });
+            }
+        }
+        await this.membershipDao.batchInsert(toAdd);
+        return this.dao.getById(group.id!);
+    }
+
+    async removeMemberships(group: Group, memberships: Membership[]): Promise<Group | null> {
+        await Promise.all(memberships.map(m => this.membershipDao.delete(m.id!)));
+        return this.dao.getById(group.id!);
+    }
 
     async addProfiles(group: Group, profiles: Profile[], roles?: string[]): Promise<Group | null> {
-        const currentMemberIds = new Set((group.members ?? []).map(m => m.id));
+        const currentProfileIds = new Set((group.memberships ?? []).map(m => m.profile_id));
         const memberships = profiles
-            .filter(p => !currentMemberIds.has(p.id))
+            .filter(p => !currentProfileIds.has(p.id!))
             .map(p => (
                 {
                     id: uuid(),

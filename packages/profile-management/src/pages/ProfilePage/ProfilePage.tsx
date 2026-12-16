@@ -16,12 +16,11 @@ import { SubmitHandler, useForm } from "react-hook-form";
 import { NavLink, useNavigate, useParams } from "react-router-dom";
 
 import { HelpTopicContext, LoadingContext, useHelp, useNotifications } from "@digitalaidseattle/core";
-import { HelpDrawer } from "@digitalaidseattle/mui";
 import { Configuration } from "../../Configuration";
 import { Profile } from "../../services";
 import { ProjectHelpUtils } from "../ProjectHelpUtils";
+import { ProfileForm } from "./ProfileForm";
 
-const helpFilePath = './debrief.md'
 
 export const ProfilePage: React.FC = () => {
     const profileService = Configuration.getInstance().profileService;
@@ -45,7 +44,7 @@ export const ProfilePage: React.FC = () => {
         formState: { isDirty, isSubmitting },
     } = form;
 
-    const profileName = watch('name');
+    const profileName = watch(['first_name', 'last_name']).filter(Boolean).join(' ');
 
     useEffect(() => {
         if (!id) {
@@ -58,12 +57,12 @@ export const ProfilePage: React.FC = () => {
         ])
             .then(([found]) => {
                 if (found && active) {
-                    reset(isNew ? found : profileService.normalize({ ...found, id }));
+                    reset(found);
                 }
             })
             .catch(err => {
-                notifications.error('Error fetching venture debrief.');
-                console.error('Error fetching venture debrief:', err);
+                notifications.error('Error fetching profiles.');
+                console.error('Error fetching profiles:', err);
             })
             .finally(() => setLoading(false));
         return () => { active = false; };
@@ -72,15 +71,15 @@ export const ProfilePage: React.FC = () => {
     const onSubmit: SubmitHandler<Profile> = async (data: Profile) => {
         try {
             const saved = await profileService.save(data);
-            notifications.success(isNew ? 'Venture debrief added!' : 'Venture debrief updated!');
+            notifications.success(isNew ? 'Profile added!' : 'Profile updated!');
             if (isNew) {
                 navigate(`../${saved.id}`, { relative: 'path', replace: true });
             } else {
-                reset(profileService.normalize(saved));
+                reset(saved);
             }
         }
         catch (err) {
-            console.error('Could not save venture debrief', err);
+            console.error('Could not save profile', err);
             notifications.error('Sorry there was an error: ' + (err as Error).message);
         }
     }
@@ -124,17 +123,16 @@ export const ProfilePage: React.FC = () => {
                             {saveButtons}
                         </Stack>
 
-                        <Typography>Profile</Typography>
-
+                        <ProfileForm form={form} />
                         <Stack direction="row" justifyContent="flex-end">
                             {saveButtons}
                         </Stack>
                     </Stack>
-                    <HelpDrawer
+                    {/* <HelpDrawer
                         helpFilePath={helpFilePath}
                         title={ProjectHelpUtils.title}
                         width={ProjectHelpUtils.DRAWER_WIDTH}
-                        dictionary={ProjectHelpUtils.dictionary} />
+                        dictionary={ProjectHelpUtils.dictionary} /> */}
                 </Box>
             </Stack>
         </HelpTopicContext.Provider>

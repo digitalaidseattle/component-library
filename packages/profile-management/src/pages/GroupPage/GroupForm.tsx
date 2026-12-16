@@ -1,8 +1,8 @@
 /**
  * GroupForm.tsx
- * Data entry for a group: name and the group's members.
+ * Data entry for a group: name and the group's memberships.
  */
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { DeleteOutlined, PlusCircleOutlined } from "@ant-design/icons";
 import {
@@ -31,7 +31,6 @@ import { Configuration } from "../../Configuration";
 import { Group, Profile } from "../../services";
 
 const memberColumns: GridColDef<Profile>[] = [
-    { field: "name", headerName: "Name", flex: 1, minWidth: 200 },
     { field: "first_name", headerName: "First Name", width: 150 },
     { field: "last_name", headerName: "Last Name", width: 150 },
     { field: "email", headerName: "Email", flex: 1, minWidth: 200 }
@@ -42,31 +41,19 @@ const profileLabel = (p: Profile) =>
 
 const AddMembersDialog: React.FC<{
     open: boolean,
+    profiles: Profile[],
+    fetching: boolean,
     excludeIds: Set<unknown>,
     onClose: () => void,
     onAdd: (profiles: Profile[]) => Promise<void>
-}> = ({ open, excludeIds, onClose, onAdd }) => {
-    const profileService = Configuration.getInstance().profileService;
-    const notifications = useNotifications();
-
-    const [profiles, setProfiles] = useState<Profile[]>([]);
+}> = ({ open, profiles, fetching, excludeIds, onClose, onAdd }) => {
     const [selected, setSelected] = useState<Profile[]>([]);
-    const [fetching, setFetching] = useState(false);
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
-        if (!open) {
-            return;
+        if (open) {
+            setSelected([]);
         }
-        setSelected([]);
-        setFetching(true);
-        profileService.getAll()
-            .then(setProfiles)
-            .catch(err => {
-                console.error('Error fetching profiles:', err);
-                notifications.error('Error fetching profiles.');
-            })
-            .finally(() => setFetching(false));
     }, [open]);
 
     const options = useMemo(
@@ -120,7 +107,7 @@ export const GroupForm: React.FC<{
     form: UseFormReturn<Group>,
     groupId?: string
 }> = ({ form, groupId }) => {
-    const groupService = Configuration.getInstance().groupService;
+    const { groupService, profileService } = Configuration.getInstance();
     const notifications = useNotifications();
     const { setLoading } = useContext(LoadingContext);
 
@@ -133,22 +120,63 @@ export const GroupForm: React.FC<{
     } = form;
 
     const isNew = !groupId || groupId === 'new';
-    const members = watch('members') ?? [];
-    const memberIds = useMemo(() => new Set(members.map(m => m.id)), [members]);
+    // `memberships` has no input, but resetField ignores unregistered fields.
+    // Register on every render because form.reset() clears registrations.
+    register('memberships');
+    const memberships = watch('memberships');
 
+    const [profiles, setProfiles] = useState<Profile[]>([]);
+    const [fetchingProfiles, setFetchingProfiles] = useState(false);
     const [selectedIds, setSelectedIds] = useState<unknown[]>([]);
     const [addOpen, setAddOpen] = useState(false);
 
+    const loadProfiles = useCallback(() => {
+        setFetchingProfiles(true);
+        profileService.getAll()
+            .then(setProfiles)
+            .catch(err => {
+                console.error('Error fetching profiles:', err);
+                notifications.error('Error fetching profiles.');
+            })
+            .finally(() => setFetchingProfiles(false));
+    }, []);
+
+    useEffect(() => {
+        loadProfiles();
+    }, [loadProfiles]);
+
+    const memberIds = useMemo(
+        () => new Set<unknown>((memberships ?? []).map(m => m.profile_id)),
+        [memberships]
+    );
+
+    // Memberships only reference profiles by id, so look up the details to display.
+    // Memberships whose profile no longer exists are still listed so they can be removed.
+    const members = useMemo<Profile[]>(() => {
+        const profilesById = new Map(profiles.map(p => [p.id, p]));
+        return (memberships ?? []).map(m => profilesById.get(m.profile_id) ?? {
+            ...profileService.empty(),
+            id: m.profile_id,
+            name: 'Unknown profile',
+            last_name: ''
+        });
+    }, [memberships, profiles]);
+
     // Memberships are persisted immediately (separate records), so update the
-    // form's baseline for `members` without marking the form dirty.
-    const applyMembers = (updated: Group | null) => {
-        resetField('members', { defaultValue: updated?.members ?? [] });
+    // form's baseline for `memberships` without marking the form dirty.
+    const applyMemberships = (updated: Group | null) => {
+        resetField('memberships', { defaultValue: updated?.memberships ?? [] });
+    };
+
+    const handleOpenAdd = () => {
+        loadProfiles(); // pick up profiles created since the page loaded
+        setAddOpen(true);
     };
 
     const handleAddMembers = async (profiles: Profile[]) => {
         try {
             const updated = await groupService.addProfiles(getValues(), profiles);
-            applyMembers(updated);
+            applyMemberships(updated);
             notifications.success(`${profiles.length} member(s) added.`);
         } catch (err) {
             console.error('Error adding members:', err);
@@ -168,7 +196,7 @@ export const GroupForm: React.FC<{
         setLoading(true);
         try {
             const updated = await groupService.removeProfiles(getValues(), toRemove);
-            applyMembers(updated);
+            applyMemberships(updated);
             setSelectedIds([]);
             notifications.success(`${toRemove.length} member(s) removed.`);
         } catch (err) {
@@ -191,7 +219,7 @@ export const GroupForm: React.FC<{
         <Toolbar sx={{ gap: 2, backgroundColor: 'background.default' }}>
             <Tooltip title={isNew ? 'Save the group before adding members' : 'Add Members'}>
                 <Box>
-                    <IconButton color="primary" disabled={isNew} onClick={() => setAddOpen(true)}>
+                    <IconButton color="primary" disabled={isNew} onClick={handleOpenAdd}>
                         <PlusCircleOutlined />
                     </IconButton>
                 </Box>
@@ -235,6 +263,7 @@ export const GroupForm: React.FC<{
                         </Typography>}
                     <DataGrid
                         rows={members}
+                        loading={fetchingProfiles}
                         columns={memberColumns}
                         getRowId={(row) => row.id as string}
                         showToolbar
@@ -254,6 +283,8 @@ export const GroupForm: React.FC<{
 
             <AddMembersDialog
                 open={addOpen}
+                profiles={profiles}
+                fetching={fetchingProfiles}
                 excludeIds={memberIds}
                 onClose={() => setAddOpen(false)}
                 onAdd={handleAddMembers}

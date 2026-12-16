@@ -1,4 +1,4 @@
-import { Group, GroupService, Profile } from '@digitalaidseattle/profile-management';
+import { Group, GroupService, Membership, Profile } from '@digitalaidseattle/profile-management';
 import { v4 as uuid } from 'uuid';
 import { GroupDao } from './GroupDao';
 import { Identifier } from '@digitalaidseattle/core';
@@ -9,6 +9,13 @@ export class FirebaseGroupService implements GroupService {
 
     constructor(groupDao: GroupDao) {
         this.dao = groupDao;
+    }
+
+    addMemberships(group: Group, memberships: Membership[]): Promise<Group | null> {
+        throw new Error('Method not implemented.');
+    }
+    removeMemberships(group: Group, memberships: Membership[]): Promise<Group | null> {
+        throw new Error('Method not implemented.');
     }
 
     empty(): Group {
@@ -40,14 +47,14 @@ export class FirebaseGroupService implements GroupService {
     insert(group: Group): Promise<Group> {
         return this.dao.insert({
             ...group,
-            memberships: []
+            memberships: group.memberships ?? []
         });
     }
 
     async save(group: Group): Promise<Group> {
         return this.dao.upsert({
             ...group,
-            memberships: []
+            memberships: group.memberships ?? []
         });
     }
 
@@ -56,27 +63,27 @@ export class FirebaseGroupService implements GroupService {
     }
 
     async addProfiles(group: Group, profiles: Profile[], roles?: string[]): Promise<Group | null> {
-        // const currentMemberIds = new Set((group.members ?? []).map(m => m.id));
-        // const memberships = profiles
-        //     .filter(p => !currentMemberIds.has(p.id))
-        //     .map(p => (
-        //         {
-        //             id: uuid(),
-        //             group_id: group.id!,
-        //             profile_id: p.id!,
-        //             roles: roles ?? []
-        //         }
-        //     ));
-        // await this.membershipDao.batchInsert(memberships);
-        return this.dao.getById(group.id!);
+        const currentMemberIds = new Set((group.memberships ?? []).map(m => m.profile_id));
+        const newMemberships = profiles
+            .filter(p => !currentMemberIds.has(p.id!))
+            .map(p => (
+                {
+                    id: uuid(),
+                    group_id: group.id!,
+                    profile_id: p.id!,
+                    roles: roles ?? []
+                }
+            ));
+        return this.dao.update(group.id!, {
+            memberships: [...(group.memberships ?? []), ...newMemberships]
+        });
     }
 
     async removeProfiles(group: Group, profiles: Profile[]): Promise<Group | null> {
-        // await Promise.all(profiles.map(async p => {
-        //     const membership = await this.membershipDao.findByGroupAndProfile(group, p);
-        //     await this.membershipDao.delete(membership.id!);
-        //     // TODO implement a deleteByGroupAndProfile(group, p)
-        // }));
-        return this.dao.getById(group.id!);
+        const profileIdsToRemove = new Set(profiles.map(p => p.id!));
+        const updatedMemberships = (group.memberships ?? [])
+            .filter(m => !profileIdsToRemove.has(m.profile_id));
+        return this.dao
+            .update(group.id!, { memberships: updatedMemberships });
     }
 }

@@ -10,11 +10,10 @@ export type Profile = Entity & {
     first_name: string,
     last_name: string,
     email: string,
-    phone: string,
-    location: string,
+    phone: Record<string, string>,
     pic_url: string | null,
-
     addresses?: Address[];
+    searchKey: string;
 }
 
 export type Group = Entity & {
@@ -23,8 +22,9 @@ export type Group = Entity & {
     description: string;
     pic_url: string | null,
 
-    members?: Profile[];
+    memberships?: Membership[];
     addresses?: Address[];
+    searchKey: string;
 }
 
 export type Membership = Entity & {
@@ -65,12 +65,16 @@ export interface GroupService {
     save(group: Group): Promise<Group>;
     insert(group: Group): Promise<Group>;
     delete(group: Group): Promise<void>;
+    addMemberships(group: Group, memberships: Membership[]): Promise<Group | null>;
+    removeMemberships(group: Group, memberships: Membership[]): Promise<Group | null>;
     addProfiles(group: Group, profiles: Profile[], roles?: string[]): Promise<Group | null>;
     removeProfiles(group: Group, profiles: Profile[]): Promise<Group | null>;
 };
 
+// key of the phone number edited in the ProfileForm
+export const DEFAULT_PHONE_KEY = 'phone';
+
 export interface ProfileService {
-    normalize(group: Profile): Profile;
     empty(): Profile;
     getAll(): Promise<Profile[]>;
     getById(id: Identifier): Promise<Profile | null>;

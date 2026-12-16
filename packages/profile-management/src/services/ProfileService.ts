@@ -1,6 +1,10 @@
 import { Identifier } from "@digitalaidseattle/core";
-import { Address, AddressDao, Group, GroupDao, MembershipsDao, Profile, ProfileDao, ProfileService } from "./types";
 import { v4 as uuid } from 'uuid';
+import { Address, AddressDao, DEFAULT_PHONE_KEY, Group, MembershipsDao, Profile, ProfileDao, ProfileService } from "./types";
+
+
+
+
 
 export class DefaultProfileService implements ProfileService {
 
@@ -14,7 +18,6 @@ export class DefaultProfileService implements ProfileService {
         this.membershipDao = membershipDao;
     }
 
-
     empty(): Profile {
         return {
             id: uuid(),
@@ -22,9 +25,9 @@ export class DefaultProfileService implements ProfileService {
             first_name: '',
             last_name: 'none',
             email: '',
-            phone: '',
-            location: '',
-            pic_url: ''
+            phone: { [DEFAULT_PHONE_KEY]: '' },
+            pic_url: '',
+            searchKey: ''
         }
     }
 
@@ -32,26 +35,17 @@ export class DefaultProfileService implements ProfileService {
         return this.dao.getAll();
     }
 
-    // fills fields missing from older documents and drops blank list entries
-    normalize(profile: Profile): Profile {
-        const merged = { ...this.empty(), ...profile };
-        return {
-            ...merged
-        }
-    }
-
-    getById(id: Identifier): Promise<Profile | null> {
+    async getById(id: Identifier): Promise<Profile | null> {
         return this.dao.getById(id);
     }
 
-    insert(profile: Profile): Promise<Profile> {
+    async insert(profile: Profile): Promise<Profile> {
         return this.dao.insert(profile);
     }
 
-    update(profileId: Identifier, profile: Partial<Profile>): Promise<Profile> {
+    async update(profileId: Identifier, profile: Partial<Profile>): Promise<Profile> {
         return this.dao.update(profileId, profile);
     }
-
 
     async save(profile: Profile): Promise<Profile> {
         // TODO compare addresses
@@ -73,5 +67,12 @@ export class DefaultProfileService implements ProfileService {
 
     async getGroups(profile: Profile): Promise<Group[]> {
         return this.membershipDao.findGroupsByProfileId(profile.id!);
+    }
+
+    calculateSearchKey(profile: Partial<Profile>): string {
+        const name = `${profile.first_name} ${profile.last_name}`;
+        const email = profile.email || '';
+        const phone = Object.values(profile.phone || {}).join(' ');
+        return `${name} ${email} ${phone}`.toLowerCase();
     }
 }
