@@ -28,6 +28,10 @@ class FirestoreService<T extends Entity> implements EntityService<T> {
         this.db = getFirestore(firebaseClient ?? defaultFirebaseClient);
     }
 
+    mapJson(json: any): T {
+        return json as T;
+    }
+
     // Get all documents from a collection
     async getAll(count?: number, select?: string, mapper?: (json: any) => T): Promise<T[]> {
         const querySnapshot = await getDocs(collection(this.db, this.collectionName));

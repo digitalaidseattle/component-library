@@ -143,7 +143,7 @@ export class FirestoreDao<T extends Entity> implements DataAccessObject<T> {
         try {
             const docRef = doc(this.db, this.collectionName, entityId as string);
             const unMapped = this.unmapEntity(updatedFields as T);
-            updateDoc(docRef, unMapped as any);
+            await updateDoc(docRef, unMapped as any);
             return this.getById(entityId);
         } catch (e) {
             console.error("Error updating document: ", e);
