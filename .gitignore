@@ -111,3 +111,6 @@ packages/firebase/.env.example
 apps/das-firebase/.firebase/
 apps/das-sandbox/.firebase/
 apps/das-admin/.env.production
+
+#DS_Store MAC
+.DS_Store
