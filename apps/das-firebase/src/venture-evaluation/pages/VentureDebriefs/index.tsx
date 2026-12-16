@@ -4,7 +4,7 @@
 */
 
 import { DeleteOutlined, FolderOpenOutlined, PlusOutlined } from "@ant-design/icons";
-import { Card, CardHeader, IconButton, Stack, Tooltip } from "@mui/material";
+import { Box, Card, CardHeader, IconButton, Stack, Tooltip } from "@mui/material";
 import { DataGrid, GridActionsCellItem, GridColDef } from '@mui/x-data-grid';
 import { ReactNode, useContext, useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
@@ -13,6 +13,8 @@ import { LoadingContext, RefreshContext, useNotifications } from "@digitalaidsea
 import { ConfirmationDialog } from "@digitalaidseattle/mui";
 import { VentureDebriefService } from "../../services/VentureDebriefService";
 import { VentureDebrief } from "../../types";
+import { OutcomePieChart } from "./OutcomePieChart";
+import { TagFrequencyChart } from "./TagFrequencyChart";
 
 export const VentureDebriefsPage: React.FC = () => {
     const debriefService = VentureDebriefService.getInstance();
@@ -112,6 +114,14 @@ export const VentureDebriefsPage: React.FC = () => {
         <Card sx={{ padding: 2 }}>
             <CardHeader title="Venture Debriefs" action={addButton()}></CardHeader>
             <Stack gap={2}>
+                <Stack direction={{ xs: 'column', md: 'row' }} gap={2} alignItems="stretch">
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <OutcomePieChart debriefs={debriefs} />
+                    </Box>
+                    <Box sx={{ flex: 2, minWidth: 0 }}>
+                        <TagFrequencyChart debriefs={debriefs} />
+                    </Box>
+                </Stack>
                 <Card>
                     <DataGrid
                         rows={debriefs}
