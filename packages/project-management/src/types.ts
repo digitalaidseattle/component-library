@@ -6,15 +6,13 @@
 
 import { Entity, Identifier } from "@digitalaidseattle/core";
 import { DDType } from "@digitalaidseattle/draganddrop";
+import { Profile as PMProfile } from "@digitalaidseattle/profile-management";
 import React from "react";
 
 
 // consider using ProfileManagement
-export type Profile = Entity & {
-    name: string;
-    email: string;
+export type Profile = PMProfile & {
     status: string;
-    pic: string;
 }
 
 export type Program = Entity & {

@@ -5,7 +5,7 @@
  *
  */
 
-import { Profile } from "@digitalaidseattle/profile-management";
+import { Profile } from "@digitalaidseattle/project-management";
 import { SuperhumanDao } from "@digitalaidseattle/superhuman";
 
 export class DASProfileDao extends SuperhumanDao<Profile> {
@@ -24,8 +24,8 @@ export class DASProfileDao extends SuperhumanDao<Profile> {
                             name: SuperhumanDao.removeBackTicks(values["Name"]),
                             email: SuperhumanDao.removeBackTicks(values["DAS email"]),
                             pic_url: values["Pic"] && values["Pic"].length > 0 ? values["Pic"][0].url : "",
-                            // status: SuperhumanDao.removeBackTicks(values["Status"])
-                        } as Profile
+                            status: SuperhumanDao.removeBackTicks(values["Status"])
+                        } as Profile;
                     }
                 }
             );

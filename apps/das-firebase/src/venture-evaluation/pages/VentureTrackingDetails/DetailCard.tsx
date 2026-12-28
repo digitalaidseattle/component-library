@@ -30,9 +30,6 @@ export const DetailCard: React.FC = () => {
     const [openProgramDialog, setOpenProgramDialog] = useState<boolean>(false);
     const [programModalTitle, setProgramModalTitle] = useState<string>("");
 
-    React.useEffect(() => {
-    }, [program]);
-
     function handleProgramChange(changed: Program | null): void {
         if (changed !== null) {
             programService.update(changed)

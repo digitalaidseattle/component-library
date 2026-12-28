@@ -24,7 +24,7 @@ export const ProgramsPage = (): React.ReactNode => {
     <>
       <Breadcrumbs aria-label="breadcrumb">
         <NavLink to="/" ><IconButton size="medium"><HomeOutlined /></IconButton></NavLink>
-        <Typography color="text.primary">Program Tracking</Typography>
+        <Typography color="text.primary">Projects</Typography>
       </Breadcrumbs>
       <ProgamsListCard />
     </>

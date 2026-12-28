@@ -28,18 +28,26 @@ import {
 import { LayoutConfigurationProvider } from "@digitalaidseattle/mui";
 
 
-// import { Configuration as ProjectManagementConfiguration } from "@digitalaidseattle/project-management";
+import {
+  NodeService,
+  ProfileService,
+  ProgramService,
+  Configuration as ProjectManagementConfiguration
+} from "@digitalaidseattle/project-management";
+
 import { Configuration as ProfileManagementConfiguration } from "@digitalaidseattle/profile-management";
 import { Configuration as SuperhumanConfiguration } from "@digitalaidseattle/superhuman";
 
 import "./App.css";
 import { Config } from './Config';
 import { routes } from './routes';
-import { AddressDao } from './services/AddressDao';
 import { GroupDao } from './services/GroupDao';
 import { FirebaseGroupService } from './services/GroupService';
 import { ProfileDao } from './services/ProfileDao';
-import { FirebaseProfileService } from './services/ProfileService';
+import { FirebaseProfileService } from './services/FirebaseProfileService';
+import { DASProfileDao } from './services/DASProfileDao';
+import { NodeDao } from './services/NodeDao';
+import { ProgramDao } from './services/ProgramDao';
 
 const App: React.FC = () => {
 
@@ -67,16 +75,14 @@ const App: React.FC = () => {
     });
 
     const profileDao = ProfileDao.getInstance();
-
-    // ProjectManagementConfiguration.props(
-    //   {
-    //     programService: ProgramService;
-    //     nodeService: NodeService;
-    //     profileService: ProfileService;
-    //     profileService: new FirebaseProfileService(profileDao, addressDao),
-    //     groupService: new FirebaseGroupService(GroupDao.getInstance()),
-    //   }
-    // )
+    ;
+    ProjectManagementConfiguration.props(
+      {
+        programService: new ProgramService(ProgramDao.getInstance()),
+        nodeService: new NodeService(NodeDao.getInstance()),
+        profileService: new ProfileService(DASProfileDao.getInstance()),
+      }
+    )
 
     ProfileManagementConfiguration.props(
       {

@@ -116,7 +116,7 @@ export function KanbanCard({ node, onFocusChange }: NodeKanbanProps) {
                         aria-expanded={memberOpen}
                         onClick={(e) => setMemberAnchorEl(e.currentTarget)}>
                         {assignee
-                            ? <Avatar src={assignee.pic} sx={{ width: 24, height: 24 }} />
+                            ? <Avatar src={assignee.pic_url!} sx={{ width: 24, height: 24 }} />
                             : <Typography><QuestionCircleOutlined /></Typography>
                         }
                     </IconButton>
@@ -140,7 +140,7 @@ export function KanbanCard({ node, onFocusChange }: NodeKanbanProps) {
                         <MenuItem key={member.id}
                             selected={assignee?.id === member.id}
                             onClick={() => changeAssignee(member)}>
-                            <ListItemIcon><Avatar src={member.pic} sx={{ width: 24, height: 24 }} /></ListItemIcon>
+                            <ListItemIcon><Avatar src={member.pic_url!} sx={{ width: 24, height: 24 }} /></ListItemIcon>
                             <ListItemText>{member.name}</ListItemText>
                         </MenuItem>
                     ))}

@@ -39,7 +39,7 @@ export function NodeKanbanCard({ node, onFocusChange }: NodeKanbanProps) {
     }, [node, profiles]);
 
     function openNode(node: Node) {
-        navigate(`/programs/${node.program_id}/nodes/${node.node_no}`);
+        navigate(`nodes/${node.node_no}`);
     }
 
     return (node &&

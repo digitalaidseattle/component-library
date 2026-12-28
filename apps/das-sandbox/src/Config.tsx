@@ -18,7 +18,7 @@ export const Config: LayoutConfiguration = ({
             type: 'group',
             children: [
                 {
-                    id: 'prof-profiles',
+                    id: 'proj-projects',
                     title: 'Projects',
                     type: 'item',
                     url: '/project-management/projects',
@@ -32,7 +32,7 @@ export const Config: LayoutConfiguration = ({
             type: 'group',
             children: [
                 {
-                    id: 'GRNT-FND',
+                    id: 'prof-groups',
                     title: 'Groups',
                     type: 'item',
                     url: '/profile-management/groups',

@@ -12,9 +12,11 @@ export class FirebaseGroupService implements GroupService {
     }
 
     addMemberships(group: Group, memberships: Membership[]): Promise<Group | null> {
+        console.log('addMemberships', group, memberships);
         throw new Error('Method not implemented.');
     }
     removeMemberships(group: Group, memberships: Membership[]): Promise<Group | null> {
+        console.log('removeMemberships', group, memberships);
         throw new Error('Method not implemented.');
     }
 
@@ -24,8 +26,8 @@ export class FirebaseGroupService implements GroupService {
             name: '',
             description: '',
             type: 'none',
-            pic_url: null
-
+            pic_url: null,
+            searchKey: ''
         }
     }
     // fills fields missing from older documents and drops blank list entries

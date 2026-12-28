@@ -45,8 +45,8 @@ export const ProgramPage = () => {
     <ProgramContext.Provider value={{ program, setProgram }} >
       <Breadcrumbs aria-label="breadcrumb">
         <NavLink to="/" ><IconButton size="medium"><HomeOutlined /></IconButton></NavLink>
-        <NavLink to=".." relative="path" >Program</NavLink>
-        <Typography color="text.primary">Program Details</Typography>
+        <NavLink to=".." relative="path" >Projects</NavLink>
+        <Typography color="text.primary">Project Details</Typography>
       </Breadcrumbs>
       <ProgramDetailCard />
     </ProgramContext.Provider>

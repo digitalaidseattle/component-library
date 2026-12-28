@@ -42,7 +42,7 @@ export default function DelimitedListInput({
     value = [],
     onChange,
     label = 'Values',
-    placeholder = 'apple, banana, cherry',
+    placeholder = 'Feature, Story, Task',
     delimiter = ',',
     error = false,
     disabled = false,

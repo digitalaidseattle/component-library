@@ -23,7 +23,7 @@ export class ProfileDao extends SuperhumanDao<Profile> {
                             id: json.id,
                             name: SuperhumanDao.removeBackTicks(values["Name"]),
                             email: SuperhumanDao.removeBackTicks(values["DAS email"]),
-                            pic: values["Pic"] && values["Pic"].length > 0 ? values["Pic"][0].url : "",
+                            pic_url: values["Pic"] && values["Pic"].length > 0 ? values["Pic"][0].url : "",
                             status: SuperhumanDao.removeBackTicks(values["Status"])
                         } as Profile
                     }

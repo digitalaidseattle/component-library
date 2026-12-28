@@ -13,7 +13,8 @@ import {
     CardContent,
     IconButton,
     Stack,
-    Tooltip
+    Tooltip,
+    Typography
 } from '@mui/material';
 import {
     DataGrid,
@@ -29,7 +30,6 @@ import { ProgramDialog } from "../components";
 import { Configuration } from "../Configuration";
 import { Profile, Program } from "../types";
 
-const DETAIL_PAGE = "programs";  // TODO consider making configurable
 //
 export const ProgamsListCard: React.FC = () => {
     const service = Configuration.getInstance().getProgramService();
@@ -129,10 +129,11 @@ export const ProgamsListCard: React.FC = () => {
                     return row.members.map((mem: Profile) => mem.name).join(', ');
                 },
                 renderCell: (params) => {
+                    console.log("renderCell members", params.row.members);
                     return <Stack direction={'row'} gap={1}>
                         {params.row.members.map((mem: Profile) =>
-                            <Tooltip title={mem.name} >
-                                <Avatar alt={mem.name} src={mem.pic} />
+                            <Tooltip title={mem.name}>
+                                <Avatar alt={mem.name} src={mem.pic_url!} />
                             </Tooltip>
                         )}
                     </Stack>
@@ -164,7 +165,7 @@ export const ProgamsListCard: React.FC = () => {
             if (isNewProgram) {
                 service.insert(submitted)
                     .then(inserted => {
-                        navigate(`/${DETAIL_PAGE}/${inserted.id}`);
+                        navigate(`${inserted.id}`);
                         notifcations.success(`Program created.`);
                     })
             } else {
@@ -199,7 +200,7 @@ export const ProgamsListCard: React.FC = () => {
                         onFilterModelChange={setFilterModel}
 
                         pageSizeOptions={[5, 10, 25, 100]}
-                        onRowDoubleClick={params => navigate(`/${DETAIL_PAGE}/${params.row.id}`)}
+                        onRowDoubleClick={params => navigate(`${params.row.id}`)}
                     />
                 </CardContent>
             </Card>

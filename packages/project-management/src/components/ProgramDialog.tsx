@@ -7,7 +7,6 @@ import React, { useEffect, useRef, useState } from "react";
 
 import {
     Box,
-    Chip,
     FormControl,
     FormLabel
 } from "@mui/material";
@@ -132,7 +131,7 @@ export const ProgramDialog: React.FC<Props> = ({
                     label={option.label}
                     value={value}
                     onChange={onChange}
-                    entityRender={e => <Chip label={e.name}></Chip>}
+                    entityLabel={e => e.name}
                 />
             }
         }

@@ -1,5 +1,4 @@
 import { DataAccessObject, Identifier } from "@digitalaidseattle/core";
-import { Configuration } from "../Configuration";
 import { Profile } from "../types";
 
 export class ProfileService {
