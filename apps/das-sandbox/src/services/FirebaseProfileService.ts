@@ -32,7 +32,6 @@ export class FirebaseProfileService implements ProfileService {
         return this.dao.getById(id);
     }
 
-
     insert(profile: Profile): Promise<Profile> {
         return this.dao.insert({ ...profile, searchKey: this.calculateSearchKey(profile) });
     }

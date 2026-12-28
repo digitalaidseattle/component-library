@@ -30,6 +30,7 @@ export const Kanban = ({ cardRenderer }: {
 
     useEffect(() => {
         if (program) {
+            console.log("Kanban: program changed", program);
             if (focusNode) {
                 setNodes(focusNode.children);
                 setAncestralNodes(service.findAncestors(program, focusNode));
@@ -79,15 +80,14 @@ export const Kanban = ({ cardRenderer }: {
                     </Stack>
                 } />
             <Stack gap={2}>
-                {
-                    nodes.map(node => (
-                        <Box key={node.id} >
-                            <NodeKanban
-                                node={node}
-                                onFocusChange={focus => setFocusNode(focus)}
-                                opts={cardRenderer ? { cardRenderer } : undefined} />
-                        </Box>
-                    ))
+                {nodes && nodes.map(node => (
+                    <Box key={node.id} >
+                        <NodeKanban
+                            node={node}
+                            onFocusChange={focus => setFocusNode(focus)}
+                            opts={cardRenderer ? { cardRenderer } : undefined} />
+                    </Box>
+                ))
                 }
             </Stack>
         </Card>

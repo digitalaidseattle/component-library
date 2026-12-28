@@ -1,29 +1,24 @@
-import { CheckOutlined } from "@ant-design/icons";
 import { Entity } from '@digitalaidseattle/core';
-import { FormControl, InputLabel, ListItemText, MenuItem, OutlinedInput, Select, SelectChangeEvent } from '@mui/material';
+import { Autocomplete, FormControl, FormLabel, TextField } from '@mui/material';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+
 /**
- * DelimitedListInput
+ * EntityListInput
  *
- * A MUI TextField that accepts a comma-delimited string of values and
- * exposes the parsed result as a string array via onChange.
- *
- * - Typing "a, b,, c" -> ['a', 'b', 'c'] (empty entries and surrounding
- *   whitespace are stripped).
- * - The raw text is kept in local state so the user can freely type
- *   commas/spaces without the field fighting them; parsing happens on
- *   every keystroke, but you can switch to parsing onBlur if preferred
- *   (see the `parseOn` prop).
+ * Styled like DelimitedListInput: selected entities are shown as deletable
+ * chips above a text field. Typing in the field searches the `source` list
+ * (matching against `entityLabel`); picking a match adds it to the value.
  *
  * Props:
- * - value: string[]            current array value (controlled)
- * - onChange: (string[]) => void   called with the parsed array
- * - label, placeholder, helperText, error, disabled, fullWidth, size: passed to TextField
- * - delimiter: string          defaults to ','
- * - parseOn: 'change' | 'blur' defaults to 'change'
- * - showChips: boolean         renders parsed values as chips below the field, defaults to true
+ * - source: T[]                    entities available for selection
+ * - value: T[]                     currently selected entities (controlled)
+ * - onChange: (T[]) => void        called with the updated selection
+ * - entityLabel: (T) => string     text used for chips and searching
+ *                                  (defaults to name, then title, then id)
+ * - entityRender: (T) => ReactNode optional custom rendering of a search result
+ * - label, placeholder, error, disabled, fullWidth, size
  */
 type EntityListInputProps<T extends Entity> = {
     source: T[];
@@ -35,7 +30,13 @@ type EntityListInputProps<T extends Entity> = {
     disabled?: boolean;
     fullWidth?: boolean;
     size?: 'small' | 'medium';
-    entityRender?: (entity: T) => React.ReactNode
+    entityLabel?: (entity: T) => string;
+    entityRender?: (entity: T) => React.ReactNode;
+};
+
+const defaultEntityLabel = (entity: Entity): string => {
+    const e = entity as any;
+    return String(e.name ?? e.title ?? e.id ?? '');
 };
 
 export default function EntityListInput<T extends Entity>({
@@ -43,70 +44,111 @@ export default function EntityListInput<T extends Entity>({
     value = [],
     onChange,
     label = 'Values',
-    placeholder = 'apple, banana, cherry',
+    placeholder = 'Type to search',
     error = false,
     disabled = false,
     fullWidth = true,
     size = 'medium',
-    entityRender = (entity: T) => <Chip label={entity.id} />,
-    ...rest
+    entityLabel = defaultEntityLabel,
+    entityRender,
 }: EntityListInputProps<T>) {
+    const [inputText, setInputText] = useState<string>('');
 
-    const handleChange = (event: SelectChangeEvent<typeof value>) => {
-        const selection = (event.target.value as any[]).pop();
-        const targetIndex = (value as T[]).findIndex(v => v.id === selection);
-        if (targetIndex > -1) {
-            value.splice(targetIndex, 1)
-        } else {
-            const match = source.find(entity => selection === entity.id);
-            value.push(match!)
+    // Only offer entities that are not already selected
+    const options = useMemo(
+        () => source.filter(src => !value.some(v => v.id === src.id)),
+        [source, value]
+    );
+
+    const handleSelect = (_evt: React.SyntheticEvent, selection: T | null) => {
+        if (selection) {
+            onChange([...value, selection]);
         }
-        onChange([...value])
+        setInputText('');
+    };
+
+    const handleDeleteChip = (entity: T) => {
+        onChange(value.filter(v => v.id !== entity.id));
     };
 
     return (
         <FormControl fullWidth={fullWidth}>
-            <InputLabel id="multiple-checkbox-label">{label}</InputLabel>
-            <Select
-                labelId="multiple-checkbox-label"
-                id="demo-multiple-checkbox"
-                multiple
-                value={value}
-                onChange={handleChange}
-                input={<OutlinedInput label="Tag" />}
-                renderValue={(selected) => selected.map(entity => <Box component="span" sx={{ marginRight: 1 }}>{entityRender(entity)}</Box>)}
+            <FormLabel>{label}</FormLabel>
+            <Box
+                sx={{
+                    width: fullWidth ? "100%" : "auto",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 1.5,
+                    mt: 1,
+                    p: 1.5,
+                    border: 1,
+                    borderColor: error ? "error.main" : "divider",
+                    borderRadius: 1,
+                    bgcolor: "background.paper",
+                    "&:focus-within": {
+                        borderColor: "primary.main",
+                        borderWidth: 2,
+                    },
+                }}
             >
-                {source.map((src) => {
-                    const selected = value.find(entity => src.id === entity.id);
-                    return (
-                        <MenuItem key={src.id?.toString()} value={src.id?.toString()}>
-                            <Box sx={{ minWidth: 25 }}>
-                                {selected
-                                    ? <CheckOutlined style={{ marginRight: 2 }} />
-                                    : null
-                                }
-                            </Box>
-                            < ListItemText primary={entityRender(src)} />
-                        </MenuItem>
-                    );
-                })}
-            </Select>
+                {value.length > 0 && (
+                    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
+                        {value.map((entity, index) => (
+                            <Chip
+                                key={`${entity.id}-${index}`}
+                                label={entityLabel(entity)}
+                                size="small"
+                                onDelete={disabled ? undefined : () => handleDeleteChip(entity)}
+                            />
+                        ))}
+                    </Box>
+                )}
+                <Autocomplete<T>
+                    options={options}
+                    value={null}
+                    inputValue={inputText}
+                    onInputChange={(_evt, text, reason) => {
+                        // Autocomplete resets input on selection; we clear it ourselves
+                        if (reason !== 'reset') setInputText(text);
+                    }}
+                    onChange={handleSelect}
+                    getOptionLabel={entityLabel}
+                    isOptionEqualToValue={(a, b) => a.id === b.id}
+                    getOptionKey={(option) => String(option.id)}
+                    renderOption={entityRender
+                        ? ({ key, ...props }, option) => <li key={key} {...props}>{entityRender(option)}</li>
+                        : undefined}
+                    disabled={disabled}
+                    size={size}
+                    fullWidth
+                    noOptionsText="No matches"
+                    renderInput={(params) => (
+                        <TextField
+                            {...params}
+                            placeholder={placeholder}
+                            error={error}
+                            variant="outlined"
+                        />
+                    )}
+                />
+            </Box>
         </FormControl>
     );
 }
 
 /* Example usage:
 
-import { useState } from 'react';
-
-function Example() {
-  const [tags, setTags] = useState(['react', 'mui']);
+function Example({ profiles }: { profiles: Profile[] }) {
+  const [members, setMembers] = useState<Profile[]>([]);
 
   return (
-    <DelimitedListInput
-      label="Tags"
-      value={tags}
-      onChange={setTags}
+    <EntityListInput
+      label="Members"
+      source={profiles}
+      value={members}
+      onChange={setMembers}
+      entityLabel={p => p.name}
     />
   );
 }

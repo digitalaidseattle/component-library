@@ -12,7 +12,6 @@ import { RefreshContext, useNotifications } from '@digitalaidseattle/core';
 import { ConfirmationDialog } from '@digitalaidseattle/mui';
 import { useNavigate } from 'react-router-dom';
 import { Configuration } from "../Configuration";
-import { NodeService } from '../services/NodeService';
 import { Node, NodeKanbanProps, NodeWrapper } from "../types";
 import NodeDialog from './NodeDialog';
 import { NodeKanbanCard } from './NodeKanbanCard';

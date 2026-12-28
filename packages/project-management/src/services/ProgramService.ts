@@ -49,7 +49,10 @@ export class ProgramService {
             sortField: 'prefix',
             sortDirection: 'asc'
         }
-        return this.dao.find(queryModel).then(pageInfo => pageInfo.rows);
+        return this.dao.find(queryModel)
+            .then(pageInfo => {
+                console.log('findActive', pageInfo.rows);
+                return pageInfo.rows});
     }
 
     async getAll(): Promise<Program[]> {

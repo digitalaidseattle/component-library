@@ -6,12 +6,12 @@
 
 import { ArrowDownOutlined, HomeOutlined } from "@ant-design/icons";
 import { Accordion, AccordionDetails, AccordionSummary, Box, Breadcrumbs, Grid, IconButton, Stack, Typography } from "@mui/material";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import { NavLink } from "react-router-dom";
 
 import { ProjectHelpUtils, ProjectsListCard } from "@digitalaidseattle/content-generation";
-import { HelpTopicContext, useHelp } from "@digitalaidseattle/core";
+import { HelpTopicContext, useHelp, useNotifications } from "@digitalaidseattle/core";
 import { HelpDrawer } from "@digitalaidseattle/mui";
 import ProjectHelp from "./projects.md?raw";
 
@@ -19,8 +19,17 @@ const detailPath = "ai-projects";
 const helpFilePath = './projects.md'
 
 const AiProjectsPage: React.FC = () => {
+  const notifications = useNotifications();
   const { showHelp } = useHelp();
   const [helpTopic, setHelpTopic] = useState<string | undefined>('default');
+  const [init, setInit] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!init) {
+      notifications.error(`Content Generation is in temporarily unavailable. We apologize for the inconvenience and appreciate your patience as we work to resolve the issue.`);
+      setInit(true);
+    }
+  }, [init, notifications]);
 
   return (
     <>

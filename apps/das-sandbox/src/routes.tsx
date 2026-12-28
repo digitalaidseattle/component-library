@@ -14,7 +14,7 @@ import {
   MarkdownPage,
   MinimalLayout,
 } from "@digitalaidseattle/mui";
-import { ProgramsPage, ProgramPage } from '@digitalaidseattle/project-management';
+import { ProgramsPage, ProgramPage, NodePage } from '@digitalaidseattle/project-management';
 import { ProfilesPage, ProfilePage, GroupsPage, GroupPage } from '@digitalaidseattle/profile-management';
 
 
@@ -41,8 +41,12 @@ const routes: RouteObject[] = [
         path: "projects",
         element: <ProgramsPage />
       }, {
-        path: "project/:id",
+        path: "projects/:id",
         element: <ProgramPage />,
+      },
+      {
+        path: "projects/:program_id/nodes/:node_no",
+        element: <NodePage />,
       }
     ]
   },

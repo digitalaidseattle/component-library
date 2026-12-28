@@ -128,6 +128,12 @@ export class VEProgramService extends ProgramService {
     }
 
 
+    async update(program: Program): Promise<Program> {
+        const updated = await super.update(program);
+        // return the program with its node tree: root nodes in nodes, descendants in children
+        return this.getById(updated.id as Identifier);
+    }
+
     // returns the program with its node tree: root nodes in nodes, descendants in children
     async getById(id: Identifier): Promise<Program> {
         const nodeService = Configuration.getInstance().getNodeService();
