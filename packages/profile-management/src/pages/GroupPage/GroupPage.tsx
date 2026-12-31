@@ -22,6 +22,7 @@ import { Configuration } from "../../Configuration";
 import { Group } from "../../services";
 import { HelpDrawer } from "@digitalaidseattle/mui";
 import { ProjectHelpUtils } from "../ProjectHelpUtils";
+import { AddressesCard } from "../../components";
 import { GroupForm } from "./GroupForm";
 
 const helpFilePath = './debrief.md'
@@ -128,6 +129,7 @@ export const GroupPage: React.FC = () => {
                         </Stack>
 
                         <GroupForm form={form} groupId={id} />
+                        <AddressesCard form={form} ownerType="group" />
 
                         <Stack direction="row" justifyContent="flex-end">
                             {saveButtons}

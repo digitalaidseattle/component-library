@@ -19,16 +19,18 @@ import {
 import {
     DataGrid,
     GridColDef,
-    GridColumnHeaderParams,
     GridFilterModel,
+    GridRowSelectionModel,
     GridSortModel
 } from "@mui/x-data-grid";
 
-import { PlusCircleOutlined, SettingOutlined } from "@ant-design/icons";
+import { DeleteOutlined, PlusOutlined, SettingOutlined } from "@ant-design/icons";
 import { RefreshContext, useNotifications } from "@digitalaidseattle/core";
 import { ProgramDialog } from "../components";
 import { Configuration } from "../Configuration";
 import { Profile, Program } from "../types";
+import { SearchToolbar } from "./SearchToolbar";
+import { ConfirmationDialog } from "@digitalaidseattle/mui";
 
 //
 export const ProgamsListCard: React.FC = () => {
@@ -38,11 +40,13 @@ export const ProgamsListCard: React.FC = () => {
     const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 25 });
     const [sortModel, setSortModel] = useState<GridSortModel>([{ field: 'prefix', sort: 'asc' }]);
     const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
+    const [selectionModel, setSelectionModel] = useState<GridRowSelectionModel>({ type: 'include', ids: new Set() });
 
     const [openProgramModal, setOpenProgramModal] = useState<boolean>(false);
     const [programModalTitle, setProgramModalTitle] = useState<string>("");
     const [program, setProgram] = useState<Program>();
     const [isNewProgram, setIsNewProgram] = useState<boolean>(false);
+    const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
 
     const notifcations = useNotifications();
     const navigate = useNavigate();
@@ -69,38 +73,6 @@ export const ProgamsListCard: React.FC = () => {
 
     const columns: GridColDef[] =
         [
-            {
-                field: "id",
-                sortable: false,
-                filterable: false,
-                type: "custom",
-                renderHeader: (params: GridColumnHeaderParams) => (
-                    <Tooltip title={`Add Program`}>
-                        <IconButton
-                            color="primary"
-                            onClick={(e) => {
-                                handleOpenProgramModal(true);
-                                e.stopPropagation();
-                            }}
-                        >
-                            <PlusCircleOutlined />
-                        </IconButton>
-                    </Tooltip>
-                ),
-                renderCell: (params) => (
-                    <Tooltip title={`Edit program settings`}>
-                        <IconButton
-                            size="small"
-                            onClick={(e) => {
-                                handleEditProgram(params.row);
-                                e.stopPropagation();
-                            }}
-                        >
-                            <SettingOutlined />
-                        </IconButton>
-                    </Tooltip>
-                )
-            },
             {
                 field: "prefix",
                 headerName: "Prefix",
@@ -141,23 +113,24 @@ export const ProgamsListCard: React.FC = () => {
             }
         ];
 
-    function handleEditProgram(program: Program): void {
+    function handleEditProgram(): void {
+        const selectedId = Array.from(selectionModel.ids)[0];
+        const program = programs.find(p => p.id === selectedId);
+        if (!program) {
+            notifcations.error(`Program not found: ${selectedId}`);
+            return;
+        }
         setProgram(program);
         setIsNewProgram(false);
         setProgramModalTitle(`Edit Program: ${program.name}`);
         setOpenProgramModal(true);
     }
 
-    function handleOpenProgramModal(arg0: boolean): void {
+    function handleAddProgram(): void {
         setProgram(service.empty())
         setIsNewProgram(true);
         setProgramModalTitle("Add Program");
         setOpenProgramModal(true);
-    }
-
-    function handleClose(): void {
-        setProgram(undefined);
-        setOpenProgramModal(false);
     }
 
     function handleChange(submitted: Program | null): void {
@@ -178,6 +151,23 @@ export const ProgamsListCard: React.FC = () => {
         setOpenProgramModal(false);
     }
 
+    const handleDeleteConfirm = async () => {
+        setOpenDeleteDialog(false);
+        programs
+            .filter(p => selectionModel.ids.has(p.id as string))
+            .forEach(p => {
+                service.delete(p)
+                    .then(() => {
+                        notifcations.success(`Deleted program: ${p.name}`);
+                        fetchData();
+                    })
+                    .catch(err => {
+                        console.error(`Error deleting program ${p.name}`, err);
+                        notifcations.error(`Error deleting program ${p.name}: ${err.message}`);
+                    })
+            })
+    }
+
     return (
         <>
             <Card>
@@ -185,7 +175,6 @@ export const ProgamsListCard: React.FC = () => {
                     <DataGrid
                         rows={programs}
                         columns={columns}
-                        showToolbar={true}
 
                         paginationMode='client'
                         paginationModel={paginationModel}
@@ -199,8 +188,58 @@ export const ProgamsListCard: React.FC = () => {
                         filterModel={filterModel}
                         onFilterModelChange={setFilterModel}
 
+                        checkboxSelection
+                        disableRowSelectionOnClick
+                        disableRowSelectionExcludeModel // "select all" lists ids explicitly
+                        rowSelectionModel={selectionModel}
+                        onRowSelectionModelChange={setSelectionModel}
+
                         pageSizeOptions={[5, 10, 25, 100]}
                         onRowDoubleClick={params => navigate(`${params.row.id}`)}
+
+                        showToolbar={true}
+                        slots={{ toolbar: SearchToolbar }}
+                        slotProps={{
+                            toolbar: {
+                                actions: (
+                                    <>
+                                        <Tooltip title="Add project">
+                                            <IconButton color="primary"
+                                                aria-label="Add project"
+                                                onClick={(e) => {
+                                                    handleAddProgram();
+                                                    e.stopPropagation();
+                                                }}>
+                                                <PlusOutlined />
+                                            </IconButton>
+                                        </Tooltip>
+                                        <Tooltip title={`Edit program settings`}>
+                                            <IconButton
+                                                size="small"
+                                                disabled={selectionModel.ids.size !== 1}
+                                                onClick={(e) => {
+                                                    handleEditProgram();
+                                                    e.stopPropagation();
+                                                }}
+                                            >
+                                                <SettingOutlined />
+                                            </IconButton>
+                                        </Tooltip>
+                                        <Tooltip title="Delete selected project(s)">
+                                            <span>
+                                                <IconButton color="error"
+                                                    aria-label="Delete selected projects"
+                                                    disabled={selectionModel.ids.size === 0}
+                                                    onClick={() => setOpenDeleteDialog(true)}>
+                                                    <DeleteOutlined />
+                                                </IconButton>
+                                            </span>
+                                        </Tooltip>
+                                    </>
+                                )
+                            }
+                        }}
+
                     />
                 </CardContent>
             </Card>
@@ -210,6 +249,14 @@ export const ProgamsListCard: React.FC = () => {
                 title={programModalTitle}
                 onChange={handleChange}
             />
+            {openDeleteDialog &&
+                <ConfirmationDialog
+                    title="Delete"
+                    message={`Delete ${selectionModel.ids.size} project(s)? This cannot be undone.`}
+                    open={openDeleteDialog}
+                    handleConfirm={handleDeleteConfirm}
+                    handleCancel={() => setOpenDeleteDialog(false)} />
+            }
         </>
     );
 }

@@ -52,7 +52,8 @@ export class ProgramService {
         return this.dao.find(queryModel)
             .then(pageInfo => {
                 console.log('findActive', pageInfo.rows);
-                return pageInfo.rows});
+                return pageInfo.rows
+            });
     }
 
     async getAll(): Promise<Program[]> {
@@ -156,7 +157,7 @@ export class ProgramService {
                 });
 
                 console.log(updatedProgram, updatedNode);
-                return updatedProgram;
+                return this.getById(updatedProgram.id as Identifier) as Promise<Program>;
             }
             throw new Error('User not in session.')
         }
@@ -222,4 +223,37 @@ export class ProgramService {
         return ancestors.reverse();
     }
 
+    /**
+     * Deletes a program and all of its nodes.
+     * Nodes are deleted depth-first (children before parents) so parent_id
+     * references stay valid throughout; the program itself is deleted last.
+     */
+    async delete(program: Program): Promise<boolean> {
+        if (!program.id) {
+            throw new Error('Cannot delete a program without an id.');
+        }
+        const nodeService = Configuration.getInstance().getNodeService();
+
+        // Load the tree fresh from the store rather than trusting program.nodes,
+        // which may be stale or not hydrated.
+        const allNodes = await nodeService.findByProgramId(program.id);
+        const roots = allNodes.filter(node => !node.parent_id);
+        for (const root of roots) {
+            root.children = this.getChildren(root, allNodes);
+        }
+
+        const deleteNode = async (node: Node): Promise<void> => {
+            for (const child of node.children ?? []) {
+                await deleteNode(child);
+            }
+            await nodeService.dao.delete(node.id as Identifier);
+        };
+
+        for (const root of roots) {
+            await deleteNode(root);
+        }
+
+        await this.dao.delete(program.id as Identifier);
+        return true;
+    }
 }

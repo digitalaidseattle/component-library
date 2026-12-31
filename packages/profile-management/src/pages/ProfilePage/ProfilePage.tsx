@@ -19,6 +19,7 @@ import { HelpTopicContext, LoadingContext, useHelp, useNotifications } from "@di
 import { Configuration } from "../../Configuration";
 import { Profile } from "../../services";
 import { ProjectHelpUtils } from "../ProjectHelpUtils";
+import { AddressesCard } from "../../components";
 import { ProfileForm } from "./ProfileForm";
 
 
@@ -124,6 +125,7 @@ export const ProfilePage: React.FC = () => {
                         </Stack>
 
                         <ProfileForm form={form} />
+                        <AddressesCard form={form} ownerType="profile" />
                         <Stack direction="row" justifyContent="flex-end">
                             {saveButtons}
                         </Stack>
